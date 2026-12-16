@@ -289,6 +289,7 @@ Return:
     "revenue": <number or null>,
     "operating_income": <number or null>,
     "ebitda": <number or null>,
+    "interest_expense": <number or null>,
     "net_profit": <number or null>,
     "eps": <number or null>,
     "revenue_prior_year": <number or null>,

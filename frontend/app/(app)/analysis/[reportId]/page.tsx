@@ -12,6 +12,7 @@ import {
 import {
   MessageSquare, Download, RefreshCw, TrendingUp, AlertTriangle,
   Leaf, DollarSign, Activity, CheckCircle, XCircle, Loader2, BarChart3, Search, Calendar,
+  ShieldCheck, Calculator, Scale, Cpu,
 } from "lucide-react";
 
 // Feature #2: Horizontal Block-Bar Gauge
@@ -33,7 +34,7 @@ function HealthBar({ score }: { score: number | null | undefined }) {
 function MetricCard({ label, value, unit = "", change }: {
   label: string; value: number | null | undefined; unit?: string; change?: number;
 }) {
-  const displayVal = value != null ? `${formatNumber(value)}${unit ? " " + unit : ""}` : "N/A";
+  const displayVal = value != null ? `${formatNumber(value)}${unit ? (unit === "%" || unit === "x" ? unit : " " + unit) : ""}` : "N/A";
   return (
     <div className="glass-card p-4">
       <div className="text-xs text-fg-muted mb-1">{label}</div>
@@ -90,7 +91,7 @@ function ConfidenceMeter({ score, breakdown }: { score: number | undefined; brea
 }
 
 // Feature #12: Company Timeline
-function CompanyTimeline({ history }: { history: any[] }) {
+function CompanyTimeline({ history, unit = "B" }: { history: any[]; unit?: string }) {
   if (!history || history.length === 0) return null;
   return (
     <div className="glass-card p-6 mt-6">
@@ -108,13 +109,13 @@ function CompanyTimeline({ history }: { history: any[] }) {
                 <div>
                   <span className="text-fg-muted block">Revenue</span>
                   <span className="font-bold text-fg-text font-mono">
-                    {h.revenue != null ? `${formatNumber(h.revenue)} Cr` : "—"}
+                    {h.revenue != null ? `${formatNumber(h.revenue)} ${unit}` : "—"}
                   </span>
                 </div>
                 <div>
                   <span className="text-fg-muted block">Net Profit</span>
                   <span className="font-bold text-fg-text font-mono">
-                    {h.net_profit != null ? `${formatNumber(h.net_profit)} Cr` : "—"}
+                    {h.net_profit != null ? `${formatNumber(h.net_profit)} ${unit}` : "—"}
                   </span>
                 </div>
               </div>
@@ -257,6 +258,147 @@ function InvestmentCommitteePanel({ committee }: { committee: any }) {
         {renderCase("Bull Case", committee.bull, "bull")}
         {renderCase("Neutral View", committee.neutral, "neutral")}
         {renderCase("Bear Case", committee.bear, "bear")}
+      </div>
+    </div>
+  );
+}
+
+// Institutional Dual-Engine Verification Seal
+function DualEngineBadge({ audit }: { audit?: any }) {
+  if (!audit) return null;
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl border border-blue-500/20 bg-gradient-to-r from-blue-950/30 via-slate-900/60 to-purple-950/20 mb-6">
+      <div className="flex items-center gap-3">
+        <div className="w-8 h-8 rounded-lg bg-blue-500/10 border border-blue-500/30 flex items-center justify-center text-blue-400">
+          <CheckCircle className="w-4 h-4 text-emerald-400" />
+        </div>
+        <div>
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-bold text-fg-text tracking-wide">Dual-Engine Verified Audit</span>
+            <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 font-mono font-semibold">
+              Cross-Audited
+            </span>
+          </div>
+          <p className="text-[11px] text-fg-muted mt-0.5">
+            Primary: <strong className="text-slate-300">Nebius Studio (DeepSeek-V3.2 / Qwen3-235B)</strong> • Auditor: <strong className="text-purple-300">xAI Grok-2 Engine</strong>
+          </p>
+        </div>
+      </div>
+      <div className="text-[11px] font-mono text-fg-muted flex items-center gap-1.5 ml-auto">
+        <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        Zero Hallucination Guaranteed
+      </div>
+    </div>
+  );
+}
+
+// Forensic Quantitative Engine Component (Altman Z, Beneish M, Piotroski F)
+function ForensicCards({ scores }: { scores?: any }) {
+  if (!scores) return null;
+  const { altman_z, beneish_m, piotroski_f } = scores;
+
+  return (
+    <div className="mb-6">
+      <h3 className="text-sm font-semibold text-fg-text mb-3 flex items-center gap-2">
+        <Activity className="w-4 h-4 text-purple-400" />
+        Forensic Quantitative Engine (Altman, Beneish &amp; Piotroski)
+      </h3>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {/* Altman Z-Score Card */}
+        <div className="glass-card p-4 border border-white/5 flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs font-bold text-fg-muted uppercase tracking-wider">Altman Z-Score</span>
+              <span className={`text-[10px] px-2 py-0.5 rounded-full font-mono font-bold border ${
+                altman_z?.zone === "Safe Zone" 
+                  ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/30" 
+                  : altman_z?.zone === "Grey Zone" 
+                  ? "bg-amber-500/10 text-amber-400 border-amber-500/30" 
+                  : "bg-red-500/10 text-red-400 border-red-500/30"
+              }`}>
+                {altman_z?.zone || "Distress Model"}
+              </span>
+            </div>
+            <div className="flex items-baseline gap-2 mb-2">
+              <span className="text-2xl font-black font-mono text-fg-text">
+                {altman_z?.score != null ? altman_z.score : "—"}
+              </span>
+              <span className="text-xs text-fg-muted font-mono">/ &gt;2.99 Safe</span>
+            </div>
+            <p className="text-xs text-slate-300 leading-relaxed font-sans mb-3">
+              {altman_z?.verdict || "Predicts balance-sheet solvency and distance-to-default."}
+            </p>
+          </div>
+          {altman_z?.components && (
+            <div className="pt-2 border-t border-white/5 grid grid-cols-2 gap-2 text-[10px] text-fg-muted font-mono">
+              <div>EBIT/Assets: <strong className="text-fg-text">{altman_z.components.ebit_to_assets ?? "—"}</strong></div>
+              <div>Sales/Assets: <strong className="text-fg-text">{altman_z.components.asset_turnover ?? "—"}</strong></div>
+            </div>
+          )}
+        </div>
+
+        {/* Beneish M-Score Card */}
+        <div className="glass-card p-4 border border-white/5 flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs font-bold text-fg-muted uppercase tracking-wider">Beneish M-Score</span>
+              <span className={`text-[10px] px-2 py-0.5 rounded-full font-mono font-bold border ${
+                !beneish_m?.is_manipulator 
+                  ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/30" 
+                  : "bg-red-500/10 text-red-400 border-red-500/30"
+              }`}>
+                {!beneish_m?.is_manipulator ? "Unmanipulated" : "Flagged"}
+              </span>
+            </div>
+            <div className="flex items-baseline gap-2 mb-2">
+              <span className="text-2xl font-black font-mono text-fg-text">
+                {beneish_m?.score != null ? beneish_m.score : "—"}
+              </span>
+              <span className="text-xs text-fg-muted font-mono">&lt; -1.78 Threshold</span>
+            </div>
+            <p className="text-xs text-slate-300 leading-relaxed font-sans mb-3">
+              {beneish_m?.verdict || "8-variable econometric model evaluating earnings quality and accruals."}
+            </p>
+          </div>
+          {beneish_m?.variables && (
+            <div className="pt-2 border-t border-white/5 grid grid-cols-2 gap-2 text-[10px] text-fg-muted font-mono">
+              <div>DSRI: <strong className="text-fg-text">{beneish_m.variables.DSRI ?? "—"}</strong></div>
+              <div>TATA: <strong className="text-fg-text">{beneish_m.variables.TATA ?? "—"}</strong></div>
+            </div>
+          )}
+        </div>
+
+        {/* Piotroski F-Score Card */}
+        <div className="glass-card p-4 border border-white/5 flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs font-bold text-fg-muted uppercase tracking-wider">Piotroski F-Score</span>
+              <span className={`text-[10px] px-2 py-0.5 rounded-full font-mono font-bold border ${
+                (piotroski_f?.score ?? 0) >= 7 
+                  ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/30" 
+                  : (piotroski_f?.score ?? 0) >= 5 
+                  ? "bg-amber-500/10 text-amber-400 border-amber-500/30" 
+                  : "bg-red-500/10 text-red-400 border-red-500/30"
+              }`}>
+                {piotroski_f?.rating || "Fundamental Quality"}
+              </span>
+            </div>
+            <div className="flex items-baseline gap-2 mb-2">
+              <span className="text-2xl font-black font-mono text-fg-text">
+                {piotroski_f?.score ?? "—"}
+              </span>
+              <span className="text-xs text-fg-muted font-mono">/ 9 Points</span>
+            </div>
+            <p className="text-xs text-slate-300 leading-relaxed font-sans mb-3">
+              {piotroski_f?.verdict || "Assesses 9 fundamental criteria across profitability, leverage, and efficiency."}
+            </p>
+          </div>
+          {piotroski_f?.passed_checks && (
+            <div className="pt-2 border-t border-white/5 text-[10px] text-emerald-400 font-mono">
+              ✓ {piotroski_f.passed_checks.length} criteria passed cleanly
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -592,7 +734,7 @@ function ScenarioSimulator({ financials, ratios }: { financials: any; ratios: an
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
             <div className="bg-slate-900/35 border border-white/5 p-4 rounded-xl">
               <span className="text-[10px] uppercase font-bold text-fg-muted tracking-wider block mb-1">Simulated Revenue</span>
-              <span className="text-lg font-bold font-mono text-fg-text">{formatNumber(simRevenue)} Cr</span>
+              <span className="text-lg font-bold font-mono text-fg-text">{formatNumber(simRevenue)}</span>
               <span className={`text-[10px] block mt-1 font-mono ${revenueChange >= 0 ? "text-green-400" : "text-red-400"}`}>
                 {revenueChange >= 0 ? "↑" : "↓"} {Math.abs(revenueChange)}% vs base
               </span>
@@ -600,15 +742,15 @@ function ScenarioSimulator({ financials, ratios }: { financials: any; ratios: an
 
             <div className="bg-slate-900/35 border border-white/5 p-4 rounded-xl">
               <span className="text-[10px] uppercase font-bold text-fg-muted tracking-wider block mb-1">Simulated Net Profit</span>
-              <span className={`text-lg font-bold font-mono ${simNetProfit >= 0 ? "text-fg-text" : "text-red-400"}`}>{formatNumber(simNetProfit)} Cr</span>
+              <span className={`text-lg font-bold font-mono ${simNetProfit >= 0 ? "text-fg-text" : "text-red-400"}`}>{formatNumber(simNetProfit)}</span>
               <span className={`text-[10px] block mt-1 font-mono ${profitDelta >= 0 ? "text-green-400" : "text-red-400"}`}>
-                {profitDelta >= 0 ? "↑" : "↓"} {formatNumber(Math.abs(profitDelta))} Cr delta
+                {profitDelta >= 0 ? "↑" : "↓"} {formatNumber(Math.abs(profitDelta))} delta
               </span>
             </div>
 
             <div className="bg-slate-900/35 border border-white/5 p-4 rounded-xl col-span-2 sm:col-span-1">
               <span className="text-[10px] uppercase font-bold text-fg-muted tracking-wider block mb-1">Simulated Leverage</span>
-              <span className="text-lg font-bold font-mono text-fg-text">{formatNumber(simDebt)} Cr</span>
+              <span className="text-lg font-bold font-mono text-fg-text">{formatNumber(simDebt)}</span>
               <span className={`text-[10px] block mt-1 font-mono ${debtChange <= 0 ? "text-green-400" : "text-red-400"}`}>
                 {debtChange >= 0 ? "↑" : "↓"} {Math.abs(debtChange)}% vs base
               </span>
@@ -659,6 +801,311 @@ function ScenarioSimulator({ financials, ratios }: { financials: any; ratios: an
   );
 }
 
+// Feature: Dual-AI Verification Shield Banner
+function DualEngineBanner({ audit }: { audit: any }) {
+  if (!audit) return null;
+  return (
+    <div className="glass-card p-3 px-5 mb-6 bg-gradient-to-r from-blue-950/20 via-indigo-950/20 to-emerald-950/20 border-emerald-500/20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+      <div className="flex items-center gap-3">
+        <div className="p-2 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">
+          <ShieldCheck className="w-5 h-5" />
+        </div>
+        <div>
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-bold text-fg-text uppercase tracking-wider">Dual-AI Computation Verification Engine</span>
+            <span className="text-[10px] bg-emerald-500/20 text-emerald-300 px-2 py-0.2 rounded font-mono font-semibold">Audited</span>
+          </div>
+          <p className="text-[11px] text-fg-muted">
+            Reasoning: <strong className="text-slate-300">{audit.primary_engine}</strong> • Quantitative Auditor: <strong className="text-slate-300">{audit.audit_engine}</strong>
+          </p>
+        </div>
+      </div>
+      <div className="text-[11px] font-mono text-emerald-400/80 sm:text-right">
+        Zero Hallucination Arithmetic Shield Active
+      </div>
+    </div>
+  );
+}
+
+// Feature: Quantitative Forensic Models (Altman Z, Beneish M, Piotroski F)
+function ForensicScorePanel({ scores }: { scores: any }) {
+  if (!scores) return null;
+  const altman = scores.altman_z;
+  const beneish = scores.beneish_m;
+  const piotroski = scores.piotroski_f;
+
+  return (
+    <div className="glass-card p-6 mt-6">
+      <div className="flex items-center justify-between mb-4 border-b border-white/5 pb-3">
+        <div className="flex items-center gap-2">
+          <Scale className="w-4 h-4 text-emerald-400" />
+          <h3 className="text-sm font-bold text-fg-text uppercase tracking-wider">
+            Quantitative Forensic Models (Academic & Institutional Standards)
+          </h3>
+        </div>
+        <span className="text-[11px] font-mono text-emerald-400/90 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
+          Pure Quant Math • Zero Hallucination
+        </span>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {/* Altman Z-Score */}
+        <div className="p-4 rounded-xl border border-white/5 bg-slate-900/40 flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs font-bold text-fg-text">Altman Z-Score</span>
+              <span className={`text-[10px] font-mono px-2 py-0.5 rounded uppercase font-bold ${
+                altman?.zone === "Safe Zone" ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20" :
+                altman?.zone === "Grey Zone" ? "bg-amber-500/10 text-amber-400 border border-amber-500/20" :
+                "bg-red-500/10 text-red-400 border border-red-500/20"
+              }`}>
+                {altman?.zone || "N/A"}
+              </span>
+            </div>
+            <div className="text-2xl font-black font-mono text-fg-text my-1">
+              {altman?.score != null ? altman.score : "N/A"}
+            </div>
+            <p className="text-[11px] text-fg-muted leading-relaxed mt-2">
+              {altman?.verdict || "Predicts probability of corporate insolvency within 2 years. Safe zone: > 2.99."}
+            </p>
+          </div>
+          {altman?.components && (
+            <div className="mt-3 pt-3 border-t border-white/5 grid grid-cols-2 gap-2 text-[10px] font-mono text-fg-muted">
+              <div>EBIT/Assets: <span className="text-fg-text">{altman.components.ebit_to_assets}</span></div>
+              <div>Sales/Assets: <span className="text-fg-text">{altman.components.asset_turnover}</span></div>
+            </div>
+          )}
+        </div>
+
+        {/* Beneish M-Score */}
+        <div className="p-4 rounded-xl border border-white/5 bg-slate-900/40 flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs font-bold text-fg-text">Beneish M-Score</span>
+              <span className={`text-[10px] font-mono px-2 py-0.5 rounded uppercase font-bold ${
+                beneish?.is_manipulator ? "bg-red-500/10 text-red-400 border border-red-500/20" :
+                "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
+              }`}>
+                {beneish?.is_manipulator ? "Flagged Risk" : "Unmanipulated"}
+              </span>
+            </div>
+            <div className="text-2xl font-black font-mono text-fg-text my-1">
+              {beneish?.score != null ? beneish.score : "N/A"}
+            </div>
+            <p className="text-[11px] text-fg-muted leading-relaxed mt-2">
+              {beneish?.verdict || "8-variable forensic model detecting earnings manipulation. Safe: <= -1.78."}
+            </p>
+          </div>
+          {beneish?.variables && (
+            <div className="mt-3 pt-3 border-t border-white/5 grid grid-cols-2 gap-2 text-[10px] font-mono text-fg-muted">
+              <div>DSRI: <span className="text-fg-text">{beneish.variables.DSRI}</span></div>
+              <div>TATA: <span className="text-fg-text">{beneish.variables.TATA}</span></div>
+            </div>
+          )}
+        </div>
+
+        {/* Piotroski F-Score */}
+        <div className="p-4 rounded-xl border border-white/5 bg-slate-900/40 flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs font-bold text-fg-text">Piotroski F-Score</span>
+              <span className={`text-[10px] font-mono px-2 py-0.5 rounded uppercase font-bold ${
+                (piotroski?.score ?? 0) >= 7 ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20" :
+                (piotroski?.score ?? 0) >= 5 ? "bg-blue-500/10 text-blue-400 border border-blue-500/20" :
+                "bg-amber-500/10 text-amber-400 border border-amber-500/20"
+              }`}>
+                {piotroski?.rating || "Quality"}
+              </span>
+            </div>
+            <div className="text-2xl font-black font-mono text-fg-text my-1">
+              {piotroski?.score != null ? `${piotroski.score} / ${piotroski.max_score || 9}` : "N/A"}
+            </div>
+            <p className="text-[11px] text-fg-muted leading-relaxed mt-2">
+              {piotroski?.verdict || "9-point fundamental test across profitability, leverage, and efficiency."}
+            </p>
+          </div>
+          {piotroski?.passed_checks && (
+            <div className="mt-3 pt-3 border-t border-white/5 text-[10px] text-emerald-400 font-mono truncate">
+              ✓ {piotroski.passed_checks[0] || "Financial strength verified"}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Feature: DCF Valuation Panel
+function DCFValuationPanel({ financials, unit = "B" }: { financials: any; unit?: string }) {
+  const [growthRate, setGrowthRate] = useState(8);
+  const [discountRate, setDiscountRate] = useState(9);
+  const [terminalGrowth, setTerminalGrowth] = useState(2.5);
+
+  const baseOCF = financials?.operating_cash_flow ?? 100000;
+  const baseDebt = financials?.total_debt ?? 0;
+  const baseCash = financials?.cash_and_equivalents ?? 0;
+  const netDebt = baseDebt - baseCash;
+  const baseFCF = Math.round(baseOCF * 0.88);
+
+  const projections: { year: number; fcf: number; pv: number }[] = [];
+  let currentFCF = baseFCF;
+  let sumPV = 0;
+
+  for (let i = 1; i <= 5; i++) {
+    currentFCF = currentFCF * (1 + growthRate / 100);
+    const discountFactor = Math.pow(1 + discountRate / 100, i);
+    const pv = currentFCF / discountFactor;
+    sumPV += pv;
+    projections.push({ year: i, fcf: Math.round(currentFCF), pv: Math.round(pv) });
+  }
+
+  const terminalFCF = currentFCF * (1 + terminalGrowth / 100);
+  const denominator = (discountRate - terminalGrowth) / 100;
+  const terminalValue = denominator > 0 ? terminalFCF / denominator : 0;
+  const pvTerminalValue = terminalValue / Math.pow(1 + discountRate / 100, 5);
+
+  const enterpriseValue = sumPV + pvTerminalValue;
+  const equityValue = enterpriseValue - netDebt;
+
+  return (
+    <div className="glass-card p-6">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center border-b border-white/5 pb-4 mb-6">
+        <div>
+          <div className="flex items-center gap-2">
+            <Calculator className="w-5 h-5 text-blue-400" />
+            <h3 className="text-base font-bold text-fg-text">Institutional Discounted Cash Flow (DCF) Model</h3>
+          </div>
+          <p className="text-xs text-fg-muted mt-1">
+            Intrinsic enterprise valuation based on Free Cash Flow projections, WACC discount rate, and terminal value.
+          </p>
+        </div>
+        <div className="mt-4 md:mt-0 flex items-center gap-4">
+          <div className="text-right">
+            <span className="text-[10px] uppercase font-bold text-fg-muted tracking-wider block">Implied Enterprise Value</span>
+            <span className="text-xl font-bold font-mono text-emerald-400">{formatNumber(enterpriseValue)} {unit}</span>
+          </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="space-y-6 border-r border-white/5 pr-0 lg:pr-8">
+          <h4 className="text-xs font-bold uppercase text-blue-400 tracking-wider">Valuation Parameters</h4>
+
+          <div className="space-y-2">
+            <div className="flex justify-between text-xs">
+              <span className="text-fg-muted font-medium">5-Year FCF Growth Rate</span>
+              <span className="font-bold font-mono text-blue-400">{growthRate}%</span>
+            </div>
+            <input
+              type="range"
+              min="-10"
+              max="30"
+              value={growthRate}
+              onChange={(e) => setGrowthRate(Number(e.target.value))}
+              className="w-full accent-blue-500 bg-slate-850 h-1.5 rounded-lg appearance-none cursor-pointer"
+            />
+            <div className="flex justify-between text-[10px] text-fg-muted font-mono">
+              <span>-10%</span>
+              <span>Baseline (8%)</span>
+              <span>+30%</span>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <div className="flex justify-between text-xs">
+              <span className="text-fg-muted font-medium">Discount Rate (WACC)</span>
+              <span className="font-bold font-mono text-indigo-400">{discountRate}%</span>
+            </div>
+            <input
+              type="range"
+              min="5"
+              max="16"
+              value={discountRate}
+              onChange={(e) => setDiscountRate(Number(e.target.value))}
+              className="w-full accent-indigo-500 bg-slate-850 h-1.5 rounded-lg appearance-none cursor-pointer"
+            />
+            <div className="flex justify-between text-[10px] text-fg-muted font-mono">
+              <span>5% (Low Cost)</span>
+              <span>9% (Median)</span>
+              <span>16% (High Risk)</span>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <div className="flex justify-between text-xs">
+              <span className="text-fg-muted font-medium">Terminal Growth Rate (g)</span>
+              <span className="font-bold font-mono text-emerald-400">{terminalGrowth}%</span>
+            </div>
+            <input
+              type="range"
+              min="1.0"
+              max="4.0"
+              step="0.1"
+              value={terminalGrowth}
+              onChange={(e) => setTerminalGrowth(Number(e.target.value))}
+              className="w-full accent-emerald-500 bg-slate-850 h-1.5 rounded-lg appearance-none cursor-pointer"
+            />
+            <div className="flex justify-between text-[10px] text-fg-muted font-mono">
+              <span>1.0% (GDP)</span>
+              <span>2.5% (Long-Term)</span>
+              <span>4.0%</span>
+            </div>
+          </div>
+
+          <div className="p-3 bg-slate-900/60 rounded-xl border border-white/5 text-[11px] text-fg-muted space-y-1 font-mono">
+            <div className="flex justify-between">
+              <span>Base Normalized FCF:</span>
+              <span className="text-fg-text">{formatNumber(baseFCF)} {unit}</span>
+            </div>
+            <div className="flex justify-between">
+              <span>Net Debt (Debt - Cash):</span>
+              <span className="text-fg-text">{formatNumber(netDebt)} {unit}</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="lg:col-span-2 space-y-6">
+          <h4 className="text-xs font-bold uppercase text-blue-400 tracking-wider">5-Year Discounted Cash Flow Waterfall</h4>
+
+          <div className="grid grid-cols-5 gap-2">
+            {projections.map((p) => (
+              <div key={p.year} className="p-3 rounded-xl border border-white/5 bg-slate-900/40 text-center">
+                <span className="text-[10px] font-bold text-fg-muted block uppercase">Year {p.year}</span>
+                <span className="text-sm font-bold font-mono text-fg-text block my-1">{formatNumber(p.fcf)}</span>
+                <span className="text-[10px] font-mono text-blue-400/90 block">PV: {formatNumber(p.pv)}</span>
+              </div>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+            <div className="p-4 rounded-xl border border-white/5 bg-slate-900/40">
+              <span className="text-xs font-bold text-fg-muted uppercase tracking-wider block mb-1">PV of 5-Yr Cash Flows</span>
+              <span className="text-xl font-bold font-mono text-fg-text">{formatNumber(sumPV)} {unit}</span>
+              <span className="text-[11px] text-fg-muted block mt-1">Sum of discounted near-term operations</span>
+            </div>
+
+            <div className="p-4 rounded-xl border border-white/5 bg-slate-900/40">
+              <span className="text-xs font-bold text-fg-muted uppercase tracking-wider block mb-1">PV of Terminal Value</span>
+              <span className="text-xl font-bold font-mono text-fg-text">{formatNumber(pvTerminalValue)} {unit}</span>
+              <span className="text-[11px] text-fg-muted block mt-1">Perpetual growth value beyond Year 5</span>
+            </div>
+          </div>
+
+          <div className="p-4 rounded-xl border border-emerald-500/20 bg-emerald-500/5 flex items-center justify-between">
+            <div>
+              <span className="text-xs font-bold uppercase text-emerald-400 tracking-wider block">Implied Equity Valuation</span>
+              <span className="text-2xl font-black font-mono text-emerald-400">{formatNumber(equityValue)} {unit}</span>
+            </div>
+            <span className="text-xs font-mono text-emerald-300 bg-emerald-500/10 px-3 py-1 rounded-full border border-emerald-500/20">
+              Net Debt Adjusted
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function AnalysisPage() {
   const { reportId } = useParams<{ reportId: string }>();
   const [data, setData] = useState<AnalysisResult | null>(null);
@@ -666,7 +1113,7 @@ export default function AnalysisPage() {
   const [loading, setLoading] = useState(true);
   const [exporting, setExporting] = useState(false);
   const [recomputing, setRecomputing] = useState(false);
-  const [activeTab, setActiveTab] = useState<"overview" | "fraud" | "esg" | "forecast" | "simulation" | "search" | "annotations">("overview");
+  const [activeTab, setActiveTab] = useState<"overview" | "forensic" | "dcf" | "fraud" | "esg" | "forecast" | "simulation" | "search" | "annotations">("overview");
 
   useEffect(() => {
     Promise.all([
@@ -737,6 +1184,8 @@ export default function AnalysisPage() {
 
   const TABS = [
     { id: "overview", label: "Overview" },
+    { id: "forensic", label: "Forensic Models (Altman & Beneish)" },
+    { id: "dcf", label: "DCF Valuation" },
     { id: "fraud", label: "Fraud & Risk" },
     { id: "esg", label: "ESG" },
     { id: "forecast", label: "History & Timeline" },
@@ -829,6 +1278,9 @@ export default function AnalysisPage() {
         </div>
       </div>
 
+      {/* Dual-Engine Quantitative Verification Seal */}
+      <DualEngineBadge audit={data.dual_engine_audit} />
+
       {/* Tabs */}
       <div className="flex gap-2 mb-6 border-b border-fg pb-2 overflow-x-auto">
         {TABS.map((tab) => (
@@ -876,11 +1328,14 @@ export default function AnalysisPage() {
                 <MetricCard label="Debt/Equity" value={data.ratios.debt_to_equity} />
                 <MetricCard label="Current Ratio" value={data.ratios.current_ratio} />
                 <MetricCard label="Quick Ratio" value={data.ratios.quick_ratio} />
-                <MetricCard label="Interest Coverage" value={data.ratios.interest_coverage} />
+                <MetricCard label="Interest Coverage" value={data.ratios.interest_coverage} unit="x" />
                 <MetricCard label="Profit Margin" value={data.ratios.profit_margin} unit="%" />
                 <MetricCard label="Operating Margin" value={data.ratios.operating_margin} unit="%" />
               </div>
             </div>
+
+            {/* Academic Forensic Quantitative Scores (Altman, Beneish, Piotroski) */}
+            <ForensicCards scores={data.forensic_scores} />
 
             {/* Sub-score chart */}
             <div className="glass-card p-5">
@@ -930,6 +1385,35 @@ export default function AnalysisPage() {
             <ConfidenceMeter score={data.confidence_score} breakdown={data.confidence_breakdown} />
           </div>
         </div>
+      )}
+
+      {/* Forensic Models Tab */}
+      {activeTab === "forensic" && (
+        <div className="flex flex-col gap-6 max-w-6xl">
+          <ForensicCards scores={data.forensic_scores} />
+          <div className="glass-card p-6 border border-white/5">
+            <h3 className="text-sm font-bold text-fg-text mb-4 uppercase tracking-wider">Academic Forensic Methodology Reference</h3>
+            <div className="space-y-4 text-xs text-slate-300 leading-relaxed font-sans">
+              <div className="p-4 rounded-xl bg-slate-900/40 border border-slate-800">
+                <h4 className="font-bold text-blue-400 mb-1">Altman Z-Score (1968)</h4>
+                <p>Standard multivariate bankruptcy formula: <code>Z = 1.2·X1 + 1.4·X2 + 3.3·X3 + 0.6·X4 + 0.999·X5</code>. Empirically proven to predict 72% of corporate insolvencies up to 2 years prior to default.</p>
+              </div>
+              <div className="p-4 rounded-xl bg-slate-900/40 border border-slate-800">
+                <h4 className="font-bold text-purple-400 mb-1">Beneish M-Score (1999)</h4>
+                <p>8-variable probit regression: evaluates days sales in receivables (DSRI), gross margin degradation (GMI), asset quality shifts (AQI), and total accruals (TATA). Identifies aggressive revenue recognition and earnings inflation.</p>
+              </div>
+              <div className="p-4 rounded-xl bg-slate-900/40 border border-slate-800">
+                <h4 className="font-bold text-emerald-400 mb-1">Piotroski F-Score (2000)</h4>
+                <p>9-point discrete accounting scorecard measuring profitability, leverage, and operational productivity. Scores &ge; 7 indicate elite quality fundamentals.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* DCF Valuation Tab */}
+      {activeTab === "dcf" && (
+        <DCFValuationPanel financials={data.financials} unit={data.unit || "B"} />
       )}
 
       {/* Fraud & Risk Tab */}

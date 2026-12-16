@@ -69,6 +69,29 @@ async def login(req: LoginRequest, db: AsyncSession = Depends(get_db)):
     )
 
 
+@router.post("/demo-login", response_model=AuthResponse)
+async def demo_login(db: AsyncSession = Depends(get_db)):
+    """1-Click Institutional Demo Analyst Login for instant zero-setup access."""
+    result = await db.execute(select(User).where(User.email == "analyst@firm.com"))
+    user = result.scalar_one_or_none()
+    if not user:
+        user = User(
+            name="Senior Financial Analyst",
+            email="analyst@firm.com",
+            hashed_password=hash_password("analyst123"),
+            role=UserRole.analyst,
+        )
+        db.add(user)
+        await db.commit()
+        await db.refresh(user)
+
+    token = create_access_token({"sub": user.user_id, "role": user.role.value})
+    return AuthResponse(
+        access_token=token,
+        user={"user_id": user.user_id, "name": user.name, "email": user.email, "role": user.role.value},
+    )
+
+
 @router.get("/me")
 async def get_me(current_user: User = Depends(get_current_user)):
     return {

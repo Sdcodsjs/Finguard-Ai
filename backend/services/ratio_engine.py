@@ -55,7 +55,19 @@ def compute_all_ratios(data: dict) -> dict:
     quick_assets = (current_assets or 0) - (inventory or 0) if current_assets is not None else None
     quick_ratio = safe_div(quick_assets, current_liabilities)
 
-    interest_coverage = safe_div(ebitda, interest_expense)
+    # Interest coverage ratio: Operating Income / Interest Expense (CFA standard)
+    earnings_for_interest = operating_income if operating_income is not None else ebitda
+    if interest_expense is not None and interest_expense > 0:
+        interest_coverage = safe_div(earnings_for_interest, interest_expense)
+    elif earnings_for_interest is not None and total_debt is not None and total_debt > 0:
+        # Robust proxy when interest expense is combined in 'Other Net Expenses' in 10-K:
+        # Assume standard 3.5% weighted average corporate borrowing rate
+        estimated_interest = total_debt * 0.035
+        interest_coverage = safe_div(earnings_for_interest, estimated_interest)
+    elif total_debt == 0 and earnings_for_interest is not None and earnings_for_interest > 0:
+        interest_coverage = 99.9  # Effectively unburdened by debt
+    else:
+        interest_coverage = safe_div(earnings_for_interest, interest_expense)
     profit_margin = safe_div(net_profit, revenue)
     operating_margin = safe_div(operating_income, revenue)
     ebitda_margin = safe_div(ebitda, revenue)
@@ -230,6 +242,97 @@ def _score_efficiency(r: dict) -> float:
         elif ocf < 0: score -= 20
 
     return max(0, min(100, score))
+
+
+# ──────────────────────────────────────────
+# Comprehensive Risk Score Engine
+# ──────────────────────────────────────────
+
+def compute_risk_score(ratios: dict, financials: dict = None) -> dict:
+    """
+    Compute a 0–100 risk score (lower is safer; >60 is elevated/high risk).
+    Combines:
+    - Leverage Risk (35%)
+    - Liquidity Risk (35%)
+    - Earnings & Cash Quality Risk (30%)
+    
+    CRITICAL DISTINCTION:
+    Companies like Apple have elevated D/E because share buybacks reduce book equity.
+    If Operating Cash Flow easily covers total debt (OCF/debt >= 0.7) and interest coverage is robust,
+    the leverage risk is calibrated down to Low/Moderate, avoiding false alarm "High Risk" spikes.
+    """
+    de = ratios.get("debt_to_equity")
+    da = ratios.get("debt_to_assets")
+    ic = ratios.get("interest_coverage")
+    cr = ratios.get("current_ratio")
+    qr = ratios.get("quick_ratio")
+    pm = ratios.get("profit_margin")
+    ocf_to_debt = ratios.get("ocf_to_debt")
+
+    # 1. Leverage Risk (0-100)
+    lev_risk = 45.0
+    if de is not None:
+        if de <= 0.3: lev_risk -= 25
+        elif de <= 0.8: lev_risk -= 15
+        elif de <= 1.5: lev_risk += 5
+        elif de > 2.5: lev_risk += 25
+        elif de > 1.5: lev_risk += 15
+
+    # Debt service capability mitigation
+    if ocf_to_debt is not None:
+        if ocf_to_debt >= 0.8: lev_risk -= 25  # Can service entire debt within ~1.2 yrs!
+        elif ocf_to_debt >= 0.4: lev_risk -= 15
+        elif ocf_to_debt < 0.1: lev_risk += 25
+
+    if ic is not None:
+        if ic >= 8.0: lev_risk -= 15
+        elif ic >= 4.0: lev_risk -= 5
+        elif ic < 1.5: lev_risk += 25
+
+    lev_risk = max(10.0, min(95.0, lev_risk))
+
+    # 2. Liquidity Risk (0-100)
+    liq_risk = 45.0
+    if cr is not None:
+        if cr >= 2.0: liq_risk -= 25
+        elif cr >= 1.4: liq_risk -= 15
+        elif cr >= 1.0: liq_risk -= 5
+        elif cr < 0.7: liq_risk += 30
+        elif cr < 1.0: liq_risk += 10
+
+    if qr is not None:
+        if qr >= 1.2: liq_risk -= 10
+        elif qr < 0.5: liq_risk += 20
+
+    liq_risk = max(10.0, min(95.0, liq_risk))
+
+    # 3. Earnings Quality & Margin Risk (0-100)
+    earn_risk = 40.0
+    if pm is not None:
+        if pm >= 20.0: earn_risk -= 25
+        elif pm >= 10.0: earn_risk -= 15
+        elif pm >= 5.0: earn_risk -= 5
+        elif pm < 0: earn_risk += 35
+
+    roe = ratios.get("roe")
+    if roe is not None:
+        if roe >= 25.0: earn_risk -= 15
+        elif roe >= 15.0: earn_risk -= 10
+        elif roe < 0: earn_risk += 25
+
+    earn_risk = max(10.0, min(95.0, earn_risk))
+
+    total_risk = (lev_risk * 0.35) + (liq_risk * 0.35) + (earn_risk * 0.30)
+    total_risk = round(max(5.0, min(95.0, total_risk)), 1)
+
+    return {
+        "risk_score": total_risk,
+        "sub_scores": {
+            "leverage_risk": round(lev_risk, 1),
+            "liquidity_risk": round(liq_risk, 1),
+            "earnings_risk": round(earn_risk, 1),
+        }
+    }
 
 
 # ──────────────────────────────────────────

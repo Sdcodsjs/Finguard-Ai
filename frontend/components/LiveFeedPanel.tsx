@@ -94,15 +94,19 @@ export default function LiveFeedPanel({ companyId }: LiveFeedPanelProps) {
           <h3 className="font-bold text-white">Insider Trading & Block Deals</h3>
         </div>
         <div className="overflow-y-auto flex-1 p-4 flex flex-col gap-4">
-          {insiderItems.map((item) => {
-            const isBuy = item.activity_type === "buy";
+          {insiderItems.map((item, idx) => {
+            const rawType = (item.activity_type || (item as any).type || "buy").toString().toLowerCase();
+            const isBuy = rawType === "buy" || rawType.includes("buy") || rawType.includes("acqui");
             const Icon = isBuy ? ArrowUpRight : ArrowDownRight;
             const colorClass = isBuy ? "text-emerald-400" : "text-red-400";
             const bgClass = isBuy ? "bg-emerald-500/10 border-emerald-500/20" : "bg-red-500/10 border-red-500/20";
+            const shares = typeof item.shares_traded === "number" ? item.shares_traded : Number(item.shares_traded) || 0;
+            const valueCr = typeof item.value_inr_cr === "number" ? item.value_inr_cr : Number(item.value_inr_cr) || 0;
+            const formattedDate = item.date ? new Date(item.date).toLocaleDateString() : "Recent";
 
             return (
               <div
-                key={item.activity_id}
+                key={item.activity_id || `insider-${idx}`}
                 className="bg-slate-900/50 p-4 rounded-lg border border-slate-700/50 flex flex-col gap-3"
               >
                 <div className="flex justify-between items-center">
@@ -111,12 +115,12 @@ export default function LiveFeedPanel({ companyId }: LiveFeedPanelProps) {
                       <Icon className={`w-4 h-4 ${colorClass}`} />
                     </div>
                     <div>
-                      <h4 className="font-semibold text-slate-200">{item.holder_name}</h4>
-                      <span className="text-xs text-slate-400">{item.holder_category}</span>
+                      <h4 className="font-semibold text-slate-200">{item.holder_name || "Insider"}</h4>
+                      <span className="text-xs text-slate-400">{item.holder_category || "Promoter / Officer"}</span>
                     </div>
                   </div>
                   <span className={`font-bold capitalize ${colorClass}`}>
-                    {item.activity_type.replace("_", " ")}
+                    {rawType.replace("_", " ")}
                   </span>
                 </div>
                 
@@ -124,19 +128,19 @@ export default function LiveFeedPanel({ companyId }: LiveFeedPanelProps) {
                   <div>
                     <span className="text-xs text-slate-500 block">Shares</span>
                     <span className="text-sm font-semibold text-slate-300">
-                      {item.shares_traded.toLocaleString()}
+                      {shares.toLocaleString()}
                     </span>
                   </div>
                   <div>
                     <span className="text-xs text-slate-500 block">Value</span>
                     <span className="text-sm font-semibold text-slate-300">
-                      ₹{item.value_inr_cr.toFixed(2)} Cr
+                      ₹{valueCr.toFixed(2)} Cr
                     </span>
                   </div>
                   <div>
                     <span className="text-xs text-slate-500 block">Date</span>
                     <span className="text-sm font-semibold text-slate-300">
-                      {new Date(item.date).toLocaleDateString()}
+                      {formattedDate}
                     </span>
                   </div>
                 </div>

@@ -6,13 +6,27 @@ import { useAuth } from "@/lib/auth-context";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 
 export default function LoginPage() {
-  const { login } = useAuth();
+  const { login, demoLogin } = useAuth();
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPw, setShowPw] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [demoLoading, setDemoLoading] = useState(false);
   const [error, setError] = useState("");
+
+  const handleDemoLogin = async () => {
+    setDemoLoading(true);
+    setError("");
+    try {
+      await demoLogin();
+      router.push("/dashboard");
+    } catch (err: any) {
+      setError(err.message || "Demo login failed");
+    } finally {
+      setDemoLoading(false);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -89,6 +103,28 @@ export default function LoginPage() {
             <><Loader2 className="w-4 h-4 animate-spin" /> Signing in…</>
           ) : (
             "Sign in"
+          )}
+        </button>
+
+        <div className="relative my-2">
+          <div className="absolute inset-0 flex items-center">
+            <div className="w-full border-t border-fg/10" />
+          </div>
+          <div className="relative flex justify-center text-xs uppercase">
+            <span className="bg-slate-900 px-2 text-fg-muted font-mono">or instant demo</span>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          disabled={demoLoading || loading}
+          onClick={handleDemoLogin}
+          className="btn-secondary flex items-center justify-center gap-2 border border-purple-500/30 hover:border-purple-500/60 text-purple-300 hover:text-purple-200 bg-purple-500/10 hover:bg-purple-500/20 py-2.5 rounded-lg font-semibold text-xs transition-all shadow-md shadow-purple-500/5"
+        >
+          {demoLoading ? (
+            <><Loader2 className="w-3.5 h-3.5 animate-spin" /> Signing in as Demo Analyst…</>
+          ) : (
+            <>⚡ 1-Click Institutional Analyst Login</>
           )}
         </button>
       </form>

@@ -42,8 +42,8 @@ export function formatNumber(
   decimals = 1
 ): string {
   if (val == null) return "N/A";
-  if (Math.abs(val) >= 1_000_000) return `${(val / 1_000_000).toFixed(1)}T`;
-  if (Math.abs(val) >= 1_000) return `${(val / 1_000).toFixed(1)}K`;
+  if (Math.abs(val) >= 1_000_000) return `${(val / 1_000_000).toFixed(decimals)}T`;
+  if (Math.abs(val) >= 1_000) return `${(val / 1_000).toFixed(decimals)}B`;
   return val.toFixed(decimals);
 }
 

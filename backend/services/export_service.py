@@ -173,6 +173,55 @@ def generate_pdf_export(company, report, analysis, output_path: str):
         ("FONTNAME", (2, 1), (2, -1), "Helvetica-Bold"),
     ]))
     story.append(fin_table)
+    story.append(Spacer(1, 0.15 * inch))
+
+    # ── Forensic Accounting & Distress Models ────────────────
+    try:
+        from services.forensic_scores import compute_forensic_scores
+        forensic = compute_forensic_scores(report.extraction_json or {})
+        altman = forensic.get("altman_z", {})
+        beneish = forensic.get("beneish_m", {})
+        piotroski = forensic.get("piotroski_f", {})
+
+        story.append(Paragraph("Forensic Quantitative Models (Altman, Beneish, Piotroski)", section_style))
+
+        forensic_data = [
+            ["Model", "Score / Rating", "Benchmark", "Verdict"],
+            [
+                "Altman Z-Score (Distress)",
+                str(altman.get("score", "N/A")),
+                "> 2.99 Safe",
+                altman.get("zone", "N/A")
+            ],
+            [
+                "Beneish M-Score (Manipulation)",
+                str(beneish.get("score", "N/A")),
+                "< -1.78 Threshold",
+                "Unmanipulated" if not beneish.get("is_manipulator") else "Flagged"
+            ],
+            [
+                "Piotroski F-Score (Fundamental)",
+                f"{piotroski.get('score', 'N/A')} / 9",
+                ">= 7 High Quality",
+                piotroski.get("rating", "N/A")
+            ],
+        ]
+        forensic_table = Table(forensic_data, colWidths=[2.2 * inch, 1.2 * inch, 1.3 * inch, 1.3 * inch])
+        forensic_table.setStyle(TableStyle([
+            ("BACKGROUND", (0, 0), (-1, 0), DARK_GRAY),
+            ("TEXTCOLOR", (0, 0), (-1, 0), white),
+            ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+            ("FONTSIZE", (0, 0), (-1, -1), 9),
+            ("ROWBACKGROUNDS", (0, 1), (-1, -1), [white, LIGHT_GRAY]),
+            ("GRID", (0, 0), (-1, -1), 0.5, HexColor("#E2E8F0")),
+            ("TOPPADDING", (0, 0), (-1, -1), 6),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+            ("LEFTPADDING", (0, 0), (-1, -1), 8),
+        ]))
+        story.append(forensic_table)
+        story.append(Spacer(1, 0.15 * inch))
+    except Exception as e:
+        pass
 
     # ── Executive Summary ─────────────────────────────────────
     if analysis.executive_summary:

@@ -12,7 +12,7 @@ from db.models import (
     Portfolio, PortfolioHolding, Company, Analysis, Watchlist,
     AlertRule, AlertChannel, EarningsCall, Annotation, User, UserRole, UsageLog, ApiKey, Report, ReportStatus
 )
-from services.auth_service import get_current_user, require_role, hash_password
+from services.auth_service import get_current_user, get_optional_user, require_role, hash_password
 from config import get_settings
 
 log = structlog.get_logger()
@@ -164,7 +164,9 @@ async def remove_from_watchlist(company_id: str, user=Depends(get_current_user),
 
 
 @watchlist_router.get("/")
-async def get_watchlist(user=Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+async def get_watchlist(user=Depends(get_optional_user), db: AsyncSession = Depends(get_db)):
+    if not user:
+        return []
     result = await db.execute(
         select(Watchlist, Company)
         .join(Company, Watchlist.company_id == Company.company_id)
@@ -487,7 +489,7 @@ class CompareRequest(BaseModel):
 
 
 @compare_router.post("/")
-async def compare_companies(req: CompareRequest, user=Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+async def compare_companies(req: CompareRequest, user=Depends(get_optional_user), db: AsyncSession = Depends(get_db)):
     if not 2 <= len(req.company_ids) <= 4:
         raise HTTPException(400, "Compare 2–4 companies")
 

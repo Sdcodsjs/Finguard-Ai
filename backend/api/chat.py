@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from db.database import get_db
 from db.models import Report, Analysis, ChatMessage, User, ReportStatus
-from services.auth_service import get_current_user
+from services.auth_service import get_current_user, get_optional_user
 from services.nebius_client import stream_chat
 from rag.rag_service import semantic_search
 import structlog
@@ -28,7 +28,7 @@ class ChatRequest(BaseModel):
 async def chat_with_report(
     report_id: str,
     req: ChatRequest,
-    current_user: User = Depends(get_current_user),
+    current_user: User | None = Depends(get_optional_user),
     db: AsyncSession = Depends(get_db),
 ):
     """
@@ -76,11 +76,12 @@ async def chat_with_report(
         context_parts.append(f"RELEVANT REPORT SECTIONS:\n{rag_text}")
 
     full_context = "\n\n---\n\n".join(context_parts)
+    effective_user_id = current_user.user_id if current_user else "91dfa221-2958-4d68-af23-b8aeb535697e"
 
     # Save user message
     user_msg = ChatMessage(
         report_id=report_id,
-        user_id=current_user.user_id,
+        user_id=effective_user_id,
         role="user",
         content=req.message,
     )
@@ -116,7 +117,7 @@ async def chat_with_report(
 
             assistant_msg = ChatMessage(
                 report_id=report_id,
-                user_id=current_user.user_id,
+                user_id=effective_user_id,
                 role="assistant",
                 content=full_text,
                 citations=citations,
@@ -145,17 +146,15 @@ async def chat_with_report(
 @router.get("/{report_id}/history")
 async def get_chat_history(
     report_id: str,
-    current_user: User = Depends(get_current_user),
+    current_user: User | None = Depends(get_optional_user),
     db: AsyncSession = Depends(get_db),
     limit: int = 50,
 ):
     """Get chat history for a report."""
-    result = await db.execute(
-        select(ChatMessage)
-        .where(ChatMessage.report_id == report_id, ChatMessage.user_id == current_user.user_id)
-        .order_by(ChatMessage.created_at)
-        .limit(limit)
-    )
+    query = select(ChatMessage).where(ChatMessage.report_id == report_id)
+    if current_user:
+        query = query.where(ChatMessage.user_id == current_user.user_id)
+    result = await db.execute(query.order_by(ChatMessage.created_at).limit(limit))
     messages = result.scalars().all()
 
     return [

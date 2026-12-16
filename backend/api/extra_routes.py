@@ -364,13 +364,14 @@ async def get_insider_activity(
     return [
         {
             "activity_id": a.activity_id,
-            "type": a.activity_type.value,
+            "activity_type": a.activity_type.value if hasattr(a.activity_type, "value") else str(a.activity_type),
+            "type": a.activity_type.value if hasattr(a.activity_type, "value") else str(a.activity_type),
             "holder_name": a.holder_name,
             "holder_category": a.holder_category,
             "shares_traded": a.shares_traded,
             "pct_change": a.pct_change,
             "value_inr_cr": a.value_inr_cr,
-            "date": a.date.isoformat(),
+            "date": a.date.isoformat() if hasattr(a.date, "isoformat") else str(a.date),
             "source_url": a.source_url,
         }
         for a in activities

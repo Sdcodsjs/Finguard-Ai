@@ -42,6 +42,11 @@ export const auth = {
     }),
 
   me: () => apiFetch<User>("/api/auth/me"),
+
+  demoLogin: () =>
+    apiFetch<{ access_token: string; user: User }>("/api/auth/demo-login", {
+      method: "POST",
+    }),
 };
 
 // ── Reports ─────────────────────────────────────────────────
@@ -220,6 +225,145 @@ export const admin = {
     apiFetch(`/api/admin/api-keys?name=${encodeURIComponent(name)}`, { method: "POST" }),
 };
 
+// ── Institutional Financial Engineering ───────────────────────
+export const institutional = {
+  stressTest: (
+    reportId: string,
+    params: {
+      rate_shock_bps?: number;
+      revenue_shock_pct?: number;
+      margin_compression_bps?: number;
+      capex_inflation_pct?: number;
+    } = {}
+  ) =>
+    apiFetch<any>(`/api/institutional/stress-test/${reportId}`, {
+      method: "POST",
+      body: JSON.stringify(params),
+    }),
+  qoe: (reportId: string) =>
+    apiFetch<any>(`/api/institutional/qoe/${reportId}`),
+  supplyChain: (reportId: string) =>
+    apiFetch<any>(`/api/institutional/supply-chain/${reportId}`),
+  linguisticEvasion: (reportId: string) =>
+    apiFetch<any>(`/api/institutional/linguistic-evasion/${reportId}`),
+  icMemo: (reportId: string) =>
+    apiFetch<any>(`/api/institutional/ic-memo/${reportId}`),
+  dcf: (
+    reportId: string,
+    params: {
+      wacc_pct?: number;
+      terminal_growth_pct?: number;
+      operating_margin_pct?: number;
+      capex_pct_sales?: number;
+      revenue_cagr_pct?: number;
+      market_cap_m?: number;
+    } = {}
+  ) =>
+    apiFetch<any>(`/api/institutional/dcf/${reportId}`, {
+      method: "POST",
+      body: JSON.stringify(params),
+    }),
+  workingCapital: (reportId: string) =>
+    apiFetch<any>(`/api/institutional/working-capital/${reportId}`),
+  offBalanceSheet: (reportId: string) =>
+    apiFetch<any>(`/api/institutional/off-balance-sheet/${reportId}`),
+  capitalAllocation: (reportId: string) =>
+    apiFetch<any>(`/api/institutional/capital-allocation/${reportId}`),
+  contradictions: (reportId: string) =>
+    apiFetch<any>(`/api/institutional/contradictions/${reportId}`),
+  peerComps: (reportId: string) =>
+    apiFetch<any>(`/api/institutional/peer-comps/${reportId}`),
+  monteCarlo: (
+    reportId: string,
+    params: {
+      volatility_pct?: number;
+      rate_shock_bps?: number;
+      demand_shock_pct?: number;
+      simulations?: number;
+    } = {}
+  ) =>
+    apiFetch<any>(`/api/institutional/monte-carlo/${reportId}`, {
+      method: "POST",
+      body: JSON.stringify(params),
+    }),
+  dupont: (reportId: string) =>
+    apiFetch<any>(`/api/institutional/dupont/${reportId}`),
+  lbo: (
+    reportId: string,
+    params: {
+      entry_multiple?: number;
+      exit_multiple?: number;
+      debt_to_ebitda?: number;
+      holding_years?: number;
+    } = {}
+  ) =>
+    apiFetch<any>(`/api/institutional/lbo/${reportId}`, {
+      method: "POST",
+      body: JSON.stringify(params),
+    }),
+  dividendSafety: (reportId: string) =>
+    apiFetch<any>(`/api/institutional/dividend-safety/${reportId}`),
+  unitEconomics: (reportId: string) =>
+    apiFetch<any>(`/api/institutional/unit-economics/${reportId}`),
+  fxCommodity: (
+    reportId: string,
+    params: { usd_move_pct?: number; commodity_spike_pct?: number } = {}
+  ) =>
+    apiFetch<any>(`/api/institutional/fx-commodity/${reportId}`, {
+      method: "POST",
+      body: JSON.stringify(params),
+    }),
+  taxAudit: (reportId: string) =>
+    apiFetch<any>(`/api/institutional/tax-audit/${reportId}`),
+  maImpairment: (reportId: string) =>
+    apiFetch<any>(`/api/institutional/ma-impairment/${reportId}`),
+  execComp: (reportId: string) =>
+    apiFetch<any>(`/api/institutional/exec-comp/${reportId}`),
+  creditRating: (reportId: string) =>
+    apiFetch<any>(`/api/institutional/credit-rating/${reportId}`),
+  carbonStress: (reportId: string, params: { carbon_price_usd?: number } = {}) =>
+    apiFetch<any>(`/api/institutional/carbon-stress/${reportId}`, {
+      method: "POST",
+      body: JSON.stringify(params),
+    }),
+  screener: (preset: string = "all") =>
+    apiFetch<any>(`/api/institutional/screener?preset=${encodeURIComponent(preset)}`),
+  macroYield: (reportId: string) =>
+    apiFetch<any>(`/api/institutional/macro-yield/${reportId}`),
+  smartMoney: (reportId: string) =>
+    apiFetch<any>(`/api/institutional/smart-money/${reportId}`),
+  earningsCalendar: (reportId: string) =>
+    apiFetch<any>(`/api/institutional/earnings-calendar/${reportId}`),
+  multiYear: (reportId: string) =>
+    apiFetch<any>(`/api/institutional/multi-year/${reportId}`),
+  portfolioVar: (
+    reportId: string,
+    params?: { notional_m?: number; horizon_days?: number; confidence_pct?: number; portfolio_beta?: number }
+  ) =>
+    params
+      ? apiFetch<any>(`/api/institutional/portfolio-var/${reportId}`, { method: "POST", body: JSON.stringify(params) })
+      : apiFetch<any>(`/api/institutional/portfolio-var/${reportId}`),
+  insiderRadar: (reportId: string) =>
+    apiFetch<any>(`/api/institutional/insider-radar/${reportId}`),
+  hedgeFundDebate: (reportId: string) =>
+    apiFetch<any>(`/api/institutional/hedge-fund-debate/${reportId}`),
+  gaapNormalizer: (reportId: string, sourceStandard?: string) =>
+    sourceStandard
+      ? apiFetch<any>(`/api/institutional/gaap-normalizer/${reportId}`, {
+          method: "POST",
+          body: JSON.stringify({ source_standard: sourceStandard }),
+        })
+      : apiFetch<any>(`/api/institutional/gaap-normalizer/${reportId}`),
+  newsSentiment: (reportId: string) =>
+    apiFetch<any>(`/api/institutional/news-sentiment/${reportId}`),
+  forensicCalculator: (reportId: string) =>
+    apiFetch<any>(`/api/institutional/forensic-calculator/${reportId}`),
+  residualIncome: (reportId: string) =>
+    apiFetch<any>(`/api/institutional/residual-income/${reportId}`),
+  sectorBenchmark: (reportId: string) =>
+    apiFetch<any>(`/api/institutional/sector-benchmark/${reportId}`),
+};
+
 // ── Types ─────────────────────────────────────────────────────
 export interface User {
   user_id: string;
@@ -247,10 +391,15 @@ export interface ReportStatus {
 export interface RecentReport {
   report_id: string;
   company_name: string;
+  sector?: string;
   year: number;
   status: string;
   health_score?: number;
   fraud_score?: number;
+  risk_score?: number;
+  total_debt?: number;
+  operating_margin?: number;
+  debt_to_equity?: number;
   created_at: string;
 }
 
@@ -348,6 +497,39 @@ export interface AnalysisResult {
     section_coverage?: number;
   };
   boardroom_summary?: string;
+  currency?: string;
+  unit?: string;
+  forensic_scores?: {
+    altman_z?: {
+      score: number | null;
+      zone: string;
+      risk_level: string;
+      verdict: string;
+      components: Record<string, number>;
+    };
+    beneish_m?: {
+      score: number | null;
+      threshold: number;
+      is_manipulator: boolean;
+      risk_level: string;
+      verdict: string;
+      variables: Record<string, number>;
+    };
+    piotroski_f?: {
+      score: number;
+      max_score: number;
+      rating: string;
+      verdict: string;
+      passed_checks: string[];
+    };
+  };
+  dual_engine_audit?: {
+    verified: boolean;
+    primary_engine: string;
+    audit_engine: string;
+    status: string;
+    audit_timestamp: string;
+  };
   investment_committee?: {
     bull: string[];
     bear: string[];

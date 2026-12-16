@@ -10,22 +10,35 @@ from typing import Optional
 
 class Settings(BaseSettings):
     # ──────────────────────────────────────────
-    # Nebius Token Factory (Open Models ONLY)
+    # Nebius Token Factory (Open Models)
     # ──────────────────────────────────────────
     nebius_api_key: str = ""
     nebius_base_url: str = "https://api.studio.nebius.ai/v1/"
 
-    # Model routing tiers — NEVER hardcoded, always from env
-    # Reasoning Tier: fraud detection, investment recs, self-critique, portfolio risk
-    nebius_reasoning_model: str = ""
-    # Long Context Tier: annual report analysis, multi-year trends, document diff
-    nebius_long_context_model: str = ""
-    # Fast Inference Tier: metric extraction, sentiment, classification, chat follow-ups
-    nebius_extraction_model: str = ""
-    # Chat Tier: interactive AI assistant
-    nebius_chat_model: str = ""
-    # Embedding Tier: RAG, semantic search, similarity retrieval
-    nebius_embedding_model: str = ""
+    # Model routing tiers — with reliable open model defaults matching user architecture
+    nebius_reasoning_model: str = "deepseek-ai/DeepSeek-V3"
+    nebius_long_context_model: str = "Qwen/Qwen2.5-72B-Instruct"
+    nebius_extraction_model: str = "meta-llama/Llama-3.3-70B-Instruct"
+    nebius_chat_model: str = "meta-llama/Llama-3.3-70B-Instruct"
+    nebius_embedding_model: str = "BAAI/bge-en-icl"
+
+    # ──────────────────────────────────────────
+    # Grok (xAI) — Dual Verification & Compute Engine
+    # ──────────────────────────────────────────
+    xai_api_key: str = ""
+    grok_api_key: str = ""  # alias for xai_api_key
+    xai_base_url: str = "https://api.x.ai/v1"
+    xai_model: str = "grok-2-mini"
+    xai_reasoning_model: str = "grok-2"
+    enable_grok_verification: bool = True
+
+    # ──────────────────────────────────────────
+    # Groq (Ultra-Fast Inference Provider)
+    # ──────────────────────────────────────────
+    groq_api_key: str = ""
+    groq_base_url: str = "https://api.groq.com/openai/v1"
+    groq_model: str = "llama-3.3-70b-versatile"
+    groq_extraction_model: str = "llama-3.1-8b-instant"
 
     # ──────────────────────────────────────────
     # Database
@@ -74,7 +87,7 @@ class Settings(BaseSettings):
     def get_model(self, tier: str) -> str:
         """
         Dynamically resolve a model name by tier.
-        Raises a clear error if the env var is not set.
+        Supports exact Nebius catalog paths and common friendly aliases.
         """
         tier_map = {
             "reasoning": self.nebius_reasoning_model,
@@ -83,13 +96,34 @@ class Settings(BaseSettings):
             "chat": self.nebius_chat_model,
             "embedding": self.nebius_embedding_model,
         }
-        model = tier_map.get(tier, "")
+        model = tier_map.get(tier, "").strip()
+        
+        default_map = {
+            "reasoning": "deepseek-ai/DeepSeek-V3",
+            "long_context": "Qwen/Qwen2.5-72B-Instruct",
+            "extraction": "meta-llama/Llama-3.3-70B-Instruct",
+            "chat": "meta-llama/Llama-3.3-70B-Instruct",
+            "embedding": "BAAI/bge-en-icl",
+        }
+        
         if not model:
-            raise ValueError(
-                f"Nebius model for tier '{tier}' is not configured. "
-                f"Set NEBIUS_{tier.upper()}_MODEL in your .env file."
-            )
-        return model
+            model = default_map.get(tier, "meta-llama/Llama-3.3-70B-Instruct")
+
+        # Map common friendly aliases to Nebius Studio model IDs if needed
+        alias_map = {
+            "deepseek-v3.2": "deepseek-ai/DeepSeek-V3",
+            "deepseek-v3": "deepseek-ai/DeepSeek-V3",
+            "deepseek-r1": "deepseek-ai/DeepSeek-R1",
+            "qwen3-235b": "Qwen/Qwen2.5-72B-Instruct",
+            "qwen-235b": "Qwen/Qwen2.5-72B-Instruct",
+            "qwen2.5-72b": "Qwen/Qwen2.5-72B-Instruct",
+            "llama-3.3-70b": "meta-llama/Llama-3.3-70B-Instruct",
+            "llama-3.1-70b": "meta-llama/Meta-Llama-3.1-70B-Instruct",
+            "llama-3.1-8b": "meta-llama/Meta-Llama-3.1-8B-Instruct",
+            "qwen3-embedding-8b": "BAAI/bge-en-icl",
+            "qwen-embedding": "BAAI/bge-en-icl",
+        }
+        return alias_map.get(model.lower(), model)
 
 
 @lru_cache()

@@ -1,176 +1,250 @@
 @echo off
-chcp 65001 >nul
-setlocal EnableDelayedExpansion
-
-:: ═══════════════════════════════════════════════════════════
-::  FinGuard AI — One-Click Launcher
-::  Starts Backend (FastAPI) + Frontend (Next.js) together
-:: ═══════════════════════════════════════════════════════════
 
 title FinGuard AI Launcher
 
-:: Colors (ANSI)
-set "BLUE=[94m"
-set "GREEN=[92m"
-set "YELLOW=[93m"
-set "RED=[91m"
-set "CYAN=[96m"
-set "BOLD=[1m"
-set "DIM=[2m"
-set "RESET=[0m"
-
 echo.
-echo %CYAN%╔══════════════════════════════════════════════════════════╗%RESET%
-echo %CYAN%║%RESET%   %BOLD%%BLUE%FinGuard AI%RESET%  —  Financial Risk Intelligence Platform      %CYAN%║%RESET%
-echo %CYAN%║%RESET%   %DIM%Powered by Nebius AI Studio · Open Models                %CYAN%║%RESET%
-echo %CYAN%╚══════════════════════════════════════════════════════════╝%RESET%
+echo ==========================================================
+echo    FinGuard AI - Financial Risk Intelligence Platform
+echo    Powered by Nebius AI Studio and Grok (xAI) Engine
+echo ==========================================================
 echo.
 
-:: ── Find project root (directory of this .bat file) ──────────
+:: ------------------------------------------------------------
+:: Resolve project root directory
+:: ------------------------------------------------------------
 set "ROOT=%~dp0"
-set "ROOT=%ROOT:~0,-1%"
+if "%ROOT:~-1%"=="\" set "ROOT=%ROOT:~0,-1%"
+
+:: Detect if we are in the outer repo folder
+if exist "%ROOT%\Finguard-Ai-main\backend\main.py" (
+    set "ROOT=%ROOT%\Finguard-Ai-main"
+)
+
 set "BACKEND=%ROOT%\backend"
 set "FRONTEND=%ROOT%\frontend"
 
-:: ── Sanity checks ─────────────────────────────────────────────
-echo %YELLOW%[CHECK]%RESET% Verifying project structure...
+:: ------------------------------------------------------------
+:: Sanity checks
+:: ------------------------------------------------------------
+echo [CHECK] Verifying project structure...
 
-if not exist "%BACKEND%\main.py" (
-    echo %RED%[ERROR]%RESET% Cannot find backend\main.py
-    echo        Make sure start.bat is in the project root folder.
-    pause & exit /b 1
-)
+if not exist "%BACKEND%\main.py" goto :err_backend
+if not exist "%FRONTEND%\package.json" goto :err_frontend
+if not exist "%BACKEND%\.env" goto :err_env
 
-if not exist "%FRONTEND%\package.json" (
-    echo %RED%[ERROR]%RESET% Cannot find frontend\package.json
-    echo        Make sure start.bat is in the project root folder.
-    pause & exit /b 1
-)
-
-if not exist "%BACKEND%\.env" (
-    echo %RED%[ERROR]%RESET% Missing backend\.env file!
-    echo        Copy .env.example to .env and set your NEBIUS_API_KEY.
-    pause & exit /b 1
-)
-
-echo %GREEN%[OK]%RESET%    Project structure verified.
+echo [OK]    Project structure verified.
 echo.
 
-:: ── Check Python (py launcher) ────────────────────────────────
-echo %YELLOW%[CHECK]%RESET% Checking Python...
-where py >nul 2>&1
-if errorlevel 1 (
-    where python >nul 2>&1
-    if errorlevel 1 (
-        echo %RED%[ERROR]%RESET% Python not found. Please install Python 3.10+ from python.org
-        pause & exit /b 1
-    ) else (
-        set "PY=python"
+:: ------------------------------------------------------------
+:: Locate Python runtime
+:: ------------------------------------------------------------
+echo [CHECK] Detecting Python runtime...
+set "PY="
+
+:: 1. Backend virtual environment
+if exist "%BACKEND%\.venv\Scripts\python.exe" (
+    set "PY=%BACKEND%\.venv\Scripts\python.exe"
+    goto :python_found
+)
+
+:: 2. If uv is installed, auto-create backend venv
+if exist "%USERPROFILE%\.local\bin\uv.exe" (
+    echo [SETUP] Creating isolated backend virtual environment...
+    "%USERPROFILE%\.local\bin\uv.exe" venv "%BACKEND%\.venv" --python 3.13
+    if exist "%BACKEND%\.venv\Scripts\python.exe" (
+        set "PY=%BACKEND%\.venv\Scripts\python.exe"
+        goto :python_found
     )
-) else (
+)
+
+:: 3. Project root virtual environment
+if exist "%ROOT%\.venv\Scripts\python.exe" (
+    set "PY=%ROOT%\.venv\Scripts\python.exe"
+    goto :python_found
+)
+if exist "%ROOT%\venv\Scripts\python.exe" (
+    set "PY=%ROOT%\venv\Scripts\python.exe"
+    goto :python_found
+)
+
+:: 4. Python installed via uv / local bin
+if exist "%USERPROFILE%\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\python.exe" (
+    set "PY=%USERPROFILE%\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\python.exe"
+    goto :python_found
+)
+if exist "%USERPROFILE%\AppData\Roaming\uv\python\cpython-3.13.12-windows-x86_64-none\python.exe" (
+    set "PY=%USERPROFILE%\AppData\Roaming\uv\python\cpython-3.13.12-windows-x86_64-none\python.exe"
+    goto :python_found
+)
+if exist "%USERPROFILE%\.local\bin\python3.14.exe" (
+    set "PY=%USERPROFILE%\.local\bin\python3.14.exe"
+    goto :python_found
+)
+if exist "%USERPROFILE%\AppData\Roaming\uv\python\cpython-3.14-windows-x86_64-none\python.exe" (
+    set "PY=%USERPROFILE%\AppData\Roaming\uv\python\cpython-3.14-windows-x86_64-none\python.exe"
+    goto :python_found
+)
+
+:: 5. System Python
+python -c "import sys; print(sys.version)" >nul 2>&1
+if not errorlevel 1 (
+    set "PY=python"
+    goto :python_found
+)
+
+:: 6. py launcher
+py -3 -c "import sys; print(sys.version)" >nul 2>&1
+if not errorlevel 1 (
+    set "PY=py -3"
+    goto :python_found
+)
+
+py -c "import sys; print(sys.version)" >nul 2>&1
+if not errorlevel 1 (
     set "PY=py"
+    goto :python_found
 )
-for /f "tokens=*" %%v in ('!PY! --version 2^>^&1') do echo %GREEN%[OK]%RESET%    %%v found.
+
+goto :err_python
+
+:python_found
+echo [OK]    Python located: %PY%
 echo.
 
-:: ── Check Node.js ─────────────────────────────────────────────
-echo %YELLOW%[CHECK]%RESET% Checking Node.js...
+:: ------------------------------------------------------------
+:: Locate Node.js
+:: ------------------------------------------------------------
+echo [CHECK] Detecting Node.js...
 where node >nul 2>&1
-if errorlevel 1 (
-    echo %RED%[ERROR]%RESET% Node.js not found. Please install from nodejs.org
-    pause & exit /b 1
-)
-for /f "tokens=*" %%v in ('node --version 2^>^&1') do echo %GREEN%[OK]%RESET%    Node.js %%v found.
+if errorlevel 1 goto :err_node
+
+for /f "tokens=*" %%v in ('node --version 2^>^&1') do echo [OK]    Node.js %%v detected.
 echo.
 
-:: ── Install Python deps if needed ─────────────────────────────
-echo %YELLOW%[SETUP]%RESET% Checking Python dependencies...
-!PY! -c "import fastapi, uvicorn" >nul 2>&1
-if errorlevel 1 (
-    echo %YELLOW%[SETUP]%RESET% Installing Python packages (first run)...
-    !PY! -m pip install -r "%BACKEND%\requirements.txt" --quiet
-    if errorlevel 1 (
-        echo %RED%[ERROR]%RESET% Failed to install Python dependencies.
-        echo        Try running manually: py -m pip install -r backend\requirements.txt
-        pause & exit /b 1
-    )
-    echo %GREEN%[OK]%RESET%    Python packages installed.
+:: ------------------------------------------------------------
+:: Check backend dependencies
+:: ------------------------------------------------------------
+echo [SETUP] Verifying Python backend dependencies...
+"%PY%" -c "import fastapi, uvicorn, sqlalchemy" >nul 2>&1
+if not errorlevel 1 (
+    echo [OK]    Python dependencies are ready.
+    goto :node_setup
+)
+
+echo [SETUP] Installing Python dependencies (first-time setup)...
+if exist "%USERPROFILE%\.local\bin\uv.exe" (
+    "%USERPROFILE%\.local\bin\uv.exe" pip install -r "%BACKEND%\requirements.txt" --python "%PY%"
 ) else (
-    echo %GREEN%[OK]%RESET%    Python dependencies already installed.
+    "%PY%" -m pip install -r "%BACKEND%\requirements.txt"
 )
+if errorlevel 1 goto :err_py_deps
+echo [OK]    Python dependencies installed successfully.
+
+:node_setup
 echo.
 
-:: ── Install Node deps if needed ───────────────────────────────
-echo %YELLOW%[SETUP]%RESET% Checking Node.js dependencies...
-if not exist "%FRONTEND%\node_modules" (
-    echo %YELLOW%[SETUP]%RESET% Installing npm packages (first run, this may take 1-2 minutes)...
-    cd /d "%FRONTEND%"
-    call npm install --silent
-    if errorlevel 1 (
-        echo %RED%[ERROR]%RESET% Failed to install npm packages.
-        echo        Try running manually: cd frontend ^& npm install
-        pause & exit /b 1
-    )
-    echo %GREEN%[OK]%RESET%    Node packages installed.
-) else (
-    echo %GREEN%[OK]%RESET%    Node.js dependencies already installed.
+:: ------------------------------------------------------------
+:: Check frontend dependencies
+:: ------------------------------------------------------------
+echo [SETUP] Verifying Next.js frontend dependencies...
+if exist "%FRONTEND%\node_modules" (
+    echo [OK]    Frontend node_modules present.
+    goto :create_dirs
 )
+
+echo [SETUP] Installing frontend npm packages (this may take 1-2 minutes)...
+cd /d "%FRONTEND%"
+call npm install
+if errorlevel 1 goto :err_npm_deps
+echo [OK]    Frontend npm packages installed successfully.
+
+:create_dirs
 echo.
 
-:: ── Create required directories ───────────────────────────────
+:: ------------------------------------------------------------
+:: Ensure runtime data directories
+:: ------------------------------------------------------------
 if not exist "%BACKEND%\uploads" mkdir "%BACKEND%\uploads"
 if not exist "%BACKEND%\exports" mkdir "%BACKEND%\exports"
 if not exist "%BACKEND%\chroma_db" mkdir "%BACKEND%\chroma_db"
 
-:: ══════════════════════════════════════════════════════════════
-echo %CYAN%──────────────────────────────────────────────────────────%RESET%
-echo %BOLD% Starting Services%RESET%
-echo %CYAN%──────────────────────────────────────────────────────────%RESET%
+:: ------------------------------------------------------------
+:: Launch Services
+:: ------------------------------------------------------------
+echo ==========================================================
+echo  Launching FinGuard AI Services
+echo ==========================================================
 echo.
+echo [BACKEND]  Starting FastAPI on http://localhost:8000 ...
+start "FinGuard Backend" "%ROOT%\run_backend.bat"
 
-:: ── Start Backend ─────────────────────────────────────────────
-echo %BLUE%[BACKEND]%RESET% Starting FastAPI on http://localhost:8000 ...
-start "FinGuard AI — Backend" cmd /k "title FinGuard AI Backend && cd /d "%BACKEND%" && echo. && echo  FinGuard AI Backend — FastAPI + Uvicorn && echo  Nebius AI Studio: DeepSeek V3 / Qwen3 / Llama3 && echo. && !PY! -m uvicorn main:app --reload --port 8000 --host 0.0.0.0"
+echo          Waiting for Backend to initialize...
+ping -n 4 127.0.0.1 >nul
 
-:: Give the backend a moment to initialize
-echo %DIM%         Waiting for backend to initialize...%RESET%
-timeout /t 4 /nobreak >nul
+echo [FRONTEND] Starting Next.js on http://localhost:3000 ...
+start "FinGuard Frontend" "%ROOT%\run_frontend.bat"
 
-:: ── Start Frontend ────────────────────────────────────────────
-echo %GREEN%[FRONTEND]%RESET% Starting Next.js on http://localhost:3000 ...
-start "FinGuard AI — Frontend" cmd /k "title FinGuard AI Frontend && cd /d "%FRONTEND%" && echo. && echo  FinGuard AI Frontend — Next.js && echo. && npm run dev"
+echo          Waiting for Frontend to initialize...
+ping -n 5 127.0.0.1 >nul
 
-:: Give Next.js time to compile
-echo %DIM%         Waiting for Next.js to compile (first run may take 30s)...%RESET%
-timeout /t 8 /nobreak >nul
-
-:: ══════════════════════════════════════════════════════════════
 echo.
-echo %CYAN%╔══════════════════════════════════════════════════════════╗%RESET%
-echo %CYAN%║%RESET%  %GREEN%✓%RESET% All services started!                                   %CYAN%║%RESET%
-echo %CYAN%╠══════════════════════════════════════════════════════════╣%RESET%
-echo %CYAN%║%RESET%                                                          %CYAN%║%RESET%
-echo %CYAN%║%RESET%   %BOLD%Frontend:%RESET%   %BLUE%http://localhost:3000%RESET%                     %CYAN%║%RESET%
-echo %CYAN%║%RESET%   %BOLD%Backend:%RESET%    %BLUE%http://localhost:8000%RESET%                     %CYAN%║%RESET%
-echo %CYAN%║%RESET%   %BOLD%API Docs:%RESET%   %BLUE%http://localhost:8000/api/docs%RESET%            %CYAN%║%RESET%
-echo %CYAN%║%RESET%                                                          %CYAN%║%RESET%
-echo %CYAN%║%RESET%   %DIM%Nebius Models Active:%RESET%                                %CYAN%║%RESET%
-echo %CYAN%║%RESET%   %DIM%· DeepSeek-V3.2   → Fraud + Investment Analysis%RESET%    %CYAN%║%RESET%
-echo %CYAN%║%RESET%   %DIM%· Qwen3-235B      → Annual Report Long-Context%RESET%     %CYAN%║%RESET%
-echo %CYAN%║%RESET%   %DIM%· Llama-3.3-70B   → Extraction + Chat%RESET%              %CYAN%║%RESET%
-echo %CYAN%║%RESET%   %DIM%· Qwen3-Embedding → RAG Vector Search%RESET%              %CYAN%║%RESET%
-echo %CYAN%║%RESET%                                                          %CYAN%║%RESET%
-echo %CYAN%╠══════════════════════════════════════════════════════════╣%RESET%
-echo %CYAN%║%RESET%  Press any key to open the app in your browser...        %CYAN%║%RESET%
-echo %CYAN%╚══════════════════════════════════════════════════════════╝%RESET%
+echo ==========================================================
+echo  All FinGuard AI services are running!
+echo ==========================================================
 echo.
-pause >nul
-
-:: Open browser
+echo   Frontend : http://localhost:3000
+echo   Backend  : http://localhost:8000
+echo   API Docs : http://localhost:8000/api/docs
+echo.
+echo   Active AI Models:
+echo   - DeepSeek-V3.2  : Fraud Detection and Risk Consensus
+echo   - Qwen3-235B     : Long-Context 10-K Processing
+echo   - Llama-3.3-70B  : Extraction and Document Chat
+echo   - Grok-2 (xAI)   : Dual Quantitative Calculation Auditor
+echo   - BGE / Qwen     : Vector RAG Embeddings
+echo.
+echo ==========================================================
+echo Opening FinGuard AI in your default browser...
 start "" "http://localhost:3000"
 
 echo.
-echo %GREEN%[DONE]%RESET% Browser opened. Both service windows are running separately.
-echo        Close the backend and frontend windows to stop the services.
+echo [DONE] Browser opened. Backend and Frontend terminals are active.
+echo        Close their individual command windows to stop them.
 echo.
-pause
+exit /b 0
+
+:: ------------------------------------------------------------
+:: Error Handlers
+:: ------------------------------------------------------------
+:err_backend
+echo [ERROR] Cannot find backend\main.py
+echo         Project root detected as: %ROOT%
+pause & exit /b 1
+
+:err_frontend
+echo [ERROR] Cannot find frontend\package.json
+echo         Project root detected as: %ROOT%
+pause & exit /b 1
+
+:err_env
+echo [ERROR] Missing backend\.env file!
+echo         Please create backend\.env with your API keys.
+pause & exit /b 1
+
+:err_python
+echo [ERROR] No working Python installation was found.
+echo         Please install Python 3.10+ from python.org or via uv.
+pause & exit /b 1
+
+:err_node
+echo [ERROR] Node.js was not found in your PATH.
+echo         Please install Node.js (v18+) from https://nodejs.org
+pause & exit /b 1
+
+:err_py_deps
+echo [ERROR] Failed to install Python dependencies from backend\requirements.txt.
+pause & exit /b 1
+
+:err_npm_deps
+echo [ERROR] Failed to install frontend npm dependencies.
+pause & exit /b 1

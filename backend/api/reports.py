@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, desc
 from db.database import get_db, AsyncSessionLocal
 from db.models import Report, Company, User, ReportStatus, Analysis
-from services.auth_service import get_current_user
+from services.auth_service import get_current_user, get_optional_user
 from jobs.pipeline import run_report_pipeline
 from config import get_settings
 
@@ -35,18 +35,22 @@ async def upload_report(
     company_name: str = Form(...),
     company_sector: str = Form(""),
     year: int = Form(...),
-    current_user: User = Depends(get_current_user),
+    current_user: User | None = Depends(get_optional_user),
     db: AsyncSession = Depends(get_db),
 ):
     """Upload a PDF annual report and trigger async analysis pipeline."""
     # Validate file type
     if file.content_type not in ALLOWED_MIME:
         raise HTTPException(400, "Only PDF files are accepted.")
+    if not (1900 <= year <= 2100):
+        raise HTTPException(400, "Fiscal year must be between 1900 and 2100.")
 
-    # Read and validate size
+    # Read and validate size & PDF magic bytes
     content = await file.read()
     if len(content) > MAX_SIZE:
         raise HTTPException(413, f"File exceeds {settings.max_upload_size_mb}MB limit.")
+    if not content.lstrip().startswith(b"%PDF"):
+        raise HTTPException(400, "Invalid PDF file signature.")
 
     # Get or create company
     result = await db.execute(
@@ -93,7 +97,8 @@ async def upload_report(
         file_path=file_path,
     )
 
-    log.info("report_uploaded", report_id=report_id, user_id=current_user.user_id, company=company_name)
+    uid = current_user.user_id if current_user else "anonymous"
+    log.info("report_uploaded", report_id=report_id, user_id=uid, company=company_name)
 
     return {
         "report_id": report_id,
@@ -115,7 +120,7 @@ async def _run_pipeline_in_background(report_id: str, file_path: str):
 @router.get("/reports/{report_id}/status")
 async def get_report_status(
     report_id: str,
-    current_user: User = Depends(get_current_user),
+    current_user: User | None = Depends(get_optional_user),
     db: AsyncSession = Depends(get_db),
 ):
     result = await db.execute(select(Report).where(Report.report_id == report_id))
@@ -136,7 +141,7 @@ async def get_report_status(
 @router.get("/companies/{company_id}")
 async def get_company(
     company_id: str,
-    current_user: User = Depends(get_current_user),
+    current_user: User | None = Depends(get_optional_user),
     db: AsyncSession = Depends(get_db),
 ):
     result = await db.execute(select(Company).where(Company.company_id == company_id))
@@ -157,7 +162,7 @@ async def get_company(
 @router.get("/companies/{company_id}/reports")
 async def get_company_reports(
     company_id: str,
-    current_user: User = Depends(get_current_user),
+    current_user: User | None = Depends(get_optional_user),
     db: AsyncSession = Depends(get_db),
 ):
     result = await db.execute(
@@ -181,7 +186,7 @@ async def get_company_reports(
 
 @router.get("/companies")
 async def list_companies(
-    current_user: User = Depends(get_current_user),
+    current_user: User | None = Depends(get_optional_user),
     db: AsyncSession = Depends(get_db),
     limit: int = 50,
 ):
@@ -195,7 +200,7 @@ async def list_companies(
 
 @router.get("/reports")
 async def list_reports(
-    current_user: User = Depends(get_current_user),
+    current_user: User | None = Depends(get_optional_user),
     db: AsyncSession = Depends(get_db),
     limit: int = 50,
 ):
@@ -212,10 +217,15 @@ async def list_reports(
         {
             "report_id": r.report_id,
             "company_name": c.name,
+            "sector": c.sector or "Technology",
             "year": r.year,
             "status": r.status.value,
             "health_score": a.health_score if a else None,
             "fraud_score": a.fraud_score if a else None,
+            "risk_score": a.risk_score if a else None,
+            "total_debt": a.total_debt if (a and a.total_debt is not None) else None,
+            "operating_margin": a.operating_margin if (a and a.operating_margin is not None) else None,
+            "debt_to_equity": a.debt_to_equity if (a and a.debt_to_equity is not None) else None,
             "created_at": r.created_at.isoformat(),
         }
         for r, c, a in rows

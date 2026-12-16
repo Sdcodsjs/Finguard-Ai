@@ -55,15 +55,69 @@ def resolve_tier(module: str) -> str:
     return _MODULE_TO_TIER.get(module, "reasoning")
 
 
+def _clean_key(key: str) -> str:
+    """Safely sanitizes API keys removing accidental whitespace or quotes from .env."""
+    if not key:
+        return ""
+    return key.strip().strip('"').strip("'")
+
+
 @lru_cache(maxsize=1)
 def get_nebius_client() -> OpenAI:
     """Singleton Nebius Token Factory client (OpenAI-compatible API)."""
     settings = get_settings()
+    api_key = _clean_key(settings.nebius_api_key)
+    base_url = (settings.nebius_base_url or "https://api.studio.nebius.ai/v1/").strip()
+    if not base_url.endswith("/"):
+        base_url += "/"
     return OpenAI(
-        api_key=settings.nebius_api_key,
-        base_url=settings.nebius_base_url,
+        api_key=api_key or "no-key",
+        base_url=base_url,
         timeout=180.0,
     )
+
+
+def get_available_ai_providers() -> list[dict]:
+    """
+    Returns list of active AI providers configured in the system.
+    Supports Nebius Studio, xAI (Grok), and Groq.
+    """
+    settings = get_settings()
+    providers = []
+
+    nebius_key = _clean_key(settings.nebius_api_key)
+    if nebius_key and not nebius_key.startswith("your_"):
+        providers.append({
+            "name": "nebius",
+            "client": get_nebius_client(),
+            "get_model": lambda tier: settings.get_model(tier),
+        })
+
+    xai_key = _clean_key(settings.xai_api_key or getattr(settings, "grok_api_key", ""))
+    if xai_key and not xai_key.startswith("your_"):
+        providers.append({
+            "name": "xai",
+            "client": OpenAI(api_key=xai_key, base_url=settings.xai_base_url, timeout=90.0),
+            "get_model": lambda tier: settings.xai_reasoning_model if tier == "reasoning" else settings.xai_model,
+        })
+
+    groq_key = _clean_key(settings.groq_api_key)
+    if groq_key and not groq_key.startswith("your_"):
+        providers.append({
+            "name": "groq",
+            "client": OpenAI(api_key=groq_key, base_url=settings.groq_base_url, timeout=60.0),
+            "get_model": lambda tier: settings.groq_extraction_model if tier == "extraction" else settings.groq_model,
+        })
+
+    # If none configured, return nebius client so standard error logging applies
+    if not providers:
+        providers.append({
+            "name": "nebius",
+            "client": get_nebius_client(),
+            "get_model": lambda tier: settings.get_model(tier),
+        })
+
+    return providers
 
 
 def _cache_key(model: str, messages: list) -> str:
@@ -85,13 +139,9 @@ def run_analysis(
     model_override: str | None = None,
 ) -> str:
     """
-    Standard text analysis call.
-    Model is resolved from the module's tier — never hardcoded.
+    Standard text analysis call with multi-provider routing and failover.
     """
-    settings = get_settings()
     tier = resolve_tier(module)
-    model = model_override or settings.get_model(tier)
-
     system = system_prompt or (
         "You are a CFA-level financial analyst specializing in enterprise risk assessment. "
         "Be precise. Cite exact figures from the provided document. "
@@ -105,40 +155,42 @@ def run_analysis(
         {"role": "user", "content": prompt},
     ]
 
-    client = get_nebius_client()
+    providers = get_available_ai_providers()
     last_error = None
 
-    for attempt in range(max_retries):
-        try:
-            start = time.time()
-            response = client.chat.completions.create(
-                model=model,
-                messages=messages,
-                temperature=temperature,
-            )
-            latency_ms = int((time.time() - start) * 1000)
-            content = response.choices[0].message.content
+    for provider in providers:
+        client = provider["client"]
+        model = model_override or provider["get_model"](tier)
+        pname = provider["name"]
 
-            log.info(
-                "nebius_call_success",
-                module=module, tier=tier, model=model,
-                prompt_tokens=response.usage.prompt_tokens,
-                completion_tokens=response.usage.completion_tokens,
-                latency_ms=latency_ms, report_id=report_id,
-            )
-            return content
+        for attempt in range(max_retries):
+            try:
+                start = time.time()
+                response = client.chat.completions.create(
+                    model=model,
+                    messages=messages,
+                    temperature=temperature,
+                )
+                latency_ms = int((time.time() - start) * 1000)
+                content = response.choices[0].message.content
 
-        except (APIError, APITimeoutError) as e:
-            last_error = e
-            log.warning(
-                "nebius_call_retry",
-                attempt=attempt + 1, max_retries=max_retries,
-                error=str(e), module=module,
-            )
-            if attempt < max_retries - 1:
-                time.sleep(2 ** attempt)
+                log.info(
+                    "ai_call_success",
+                    provider=pname, module=module, tier=tier, model=model,
+                    latency_ms=latency_ms, report_id=report_id,
+                )
+                return content
 
-    log.error("nebius_call_failed", error=str(last_error), module=module)
+            except Exception as e:
+                last_error = e
+                log.warning(
+                    "ai_call_retry",
+                    provider=pname, attempt=attempt + 1, error=str(e), module=module,
+                )
+                if attempt < max_retries - 1:
+                    time.sleep(1.5 ** attempt)
+
+    log.error("ai_call_all_providers_failed", error=str(last_error), module=module)
     return "Analysis temporarily unavailable. Please retry in a moment."
 
 
@@ -151,13 +203,9 @@ def run_structured(
     max_retries: int = 3,
 ) -> dict:
     """
-    Structured JSON output call.
-    Used for fraud scores, health scores, ESG scores, investment recommendations.
+    Structured JSON output call with multi-provider routing (Nebius, xAI Grok, Groq).
     """
-    settings = get_settings()
     tier = resolve_tier(module)
-    model = model_override or settings.get_model(tier)
-
     messages = [
         {
             "role": "system",
@@ -170,55 +218,61 @@ def run_structured(
         {"role": "user", "content": prompt},
     ]
 
-    cache_key = _cache_key(model, messages)
-    if use_cache and cache_key in _analysis_cache:
-        log.info("nebius_cache_hit", module=module, report_id=report_id)
-        return _analysis_cache[cache_key]
-
-    client = get_nebius_client()
+    providers = get_available_ai_providers()
     last_error = None
-    raw = ""  # ensure raw is always bound even if error occurs before assignment
 
-    for attempt in range(max_retries):
-        try:
-            start = time.time()
-            response = client.chat.completions.create(
-                model=model,
-                messages=messages,
-                temperature=0,
-            )
-            latency_ms = int((time.time() - start) * 1000)
-            raw = response.choices[0].message.content.strip()
+    for provider in providers:
+        client = provider["client"]
+        model = model_override or provider["get_model"](tier)
+        pname = provider["name"]
 
-            # Strip markdown fences if model adds them despite instructions
-            raw = raw.removeprefix("```json").removeprefix("```").removesuffix("```").strip()
-            result = json.loads(raw)
+        cache_key = _cache_key(model, messages)
+        if use_cache and cache_key in _analysis_cache:
+            log.info("ai_cache_hit", provider=pname, module=module, report_id=report_id)
+            return _analysis_cache[cache_key]
 
-            log.info(
-                "nebius_structured_success",
-                module=module, tier=tier, model=model,
-                prompt_tokens=response.usage.prompt_tokens,
-                completion_tokens=response.usage.completion_tokens,
-                latency_ms=latency_ms, report_id=report_id, cache_hit=False,
-            )
+        raw = ""
+        for attempt in range(max_retries):
+            try:
+                start = time.time()
+                response = client.chat.completions.create(
+                    model=model,
+                    messages=messages,
+                    temperature=0,
+                )
+                latency_ms = int((time.time() - start) * 1000)
+                raw = response.choices[0].message.content.strip()
 
-            if use_cache:
-                _analysis_cache[cache_key] = result
+                # Clean markdown fences
+                cleaned = raw.removeprefix("```json").removeprefix("```").removesuffix("```").strip()
+                if "{" in cleaned and "}" in cleaned:
+                    cleaned = cleaned[cleaned.find("{"):cleaned.rfind("}") + 1]
 
-            return result
+                result = json.loads(cleaned)
 
-        except json.JSONDecodeError as e:
-            log.error("nebius_json_error", error=str(e), raw=raw[:500], module=module)
-            if attempt == max_retries - 1:
-                return {"error": "Failed to parse AI response", "raw_preview": raw[:200]}
-            time.sleep(1)
-        except (APIError, APITimeoutError) as e:
-            last_error = e
-            log.warning("nebius_structured_retry", attempt=attempt + 1, error=str(e))
-            if attempt < max_retries - 1:
-                time.sleep(2 ** attempt)
+                log.info(
+                    "ai_structured_success",
+                    provider=pname, module=module, tier=tier, model=model,
+                    latency_ms=latency_ms, report_id=report_id, cache_hit=False,
+                )
 
-    return {"error": str(last_error) if last_error else "Unknown error"}
+                if use_cache:
+                    _analysis_cache[cache_key] = result
+
+                return result
+
+            except json.JSONDecodeError as e:
+                log.error("ai_json_decode_error", provider=pname, error=str(e), raw=raw[:300], module=module)
+                if attempt == max_retries - 1:
+                    break
+                time.sleep(1)
+            except Exception as e:
+                last_error = e
+                log.warning("ai_structured_retry", provider=pname, attempt=attempt + 1, error=str(e))
+                if attempt < max_retries - 1:
+                    time.sleep(1.5 ** attempt)
+
+    return {"error": str(last_error) if last_error else "AI providers unavailable"}
 
 
 def stream_chat(

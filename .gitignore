@@ -17,8 +17,18 @@ AGENTS.md
 
 # Data and Samples
 *.pdf
+*.db
+*.sqlite
 test_pdfs/
+backend/uploads/
+backend/chroma_db/
+backend/exports/
 
-# Testing / Cache
+# Testing / Cache / Dependencies
 __pycache__/
 .pytest_cache/
+node_modules/
+.next/
+.venv/
+venv/
+*.tsbuildinfo

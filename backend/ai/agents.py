@@ -334,26 +334,60 @@ def consensus_engine(
     e_out = esg.output
     adv_out = advisor.output
 
-    # Health score: weighted average of profitability, growth (from analyst)
-    profitability_score = _clamp(a_out.get("profitability", {}).get("score", 50))
-    growth_score = _clamp(a_out.get("growth_analysis", {}).get("score", 50))
-    health_score = _clamp(a_out.get("health_score", (profitability_score + growth_score) / 2))
+    from services.ratio_engine import compute_health_score, compute_risk_score
+    from services.grok_verifier import verify_computation_with_grok
+
+    ratios = financial_data.get("computed_ratios", {})
+    math_health = compute_health_score(ratios)["health_score"]
+    math_risk = compute_risk_score(ratios, financial_data)["risk_score"]
+
+    # Health score: blend AI assessment with quantitative ratio engine
+    ai_health = a_out.get("health_score")
+    profitability_score = _clamp(a_out.get("profitability", {}).get("score", math_health))
+    growth_score = _clamp(a_out.get("growth_analysis", {}).get("score", math_health))
+
+    if ai_health is not None:
+        health_score = _clamp(0.40 * ai_health + 0.60 * math_health)
+    else:
+        health_score = _clamp(0.50 * math_health + 0.25 * profitability_score + 0.25 * growth_score)
 
     # Fraud score: from fraud investigator (governance from ESG feeds in)
-    raw_fraud = _clamp(f_out.get("fraud_score", 30))
-    governance_risk = _clamp(e_out.get("governance", {}).get("governance_risk_for_fraud_score", 30))
+    raw_fraud = _clamp(f_out.get("fraud_score", 20))
+    governance_risk = _clamp(e_out.get("governance", {}).get("governance_risk_for_fraud_score", 25))
     fraud_score = _clamp(raw_fraud * 0.75 + governance_risk * 0.25)
 
-    # Risk score: from risk auditor
-    risk_score = _clamp(r_out.get("overall_risk_score", 50))
+    # Risk score: blend risk auditor assessment with cash-flow-adjusted quantitative engine
+    ai_risk = r_out.get("overall_risk_score")
+    if ai_risk is not None:
+        risk_score = _clamp(0.40 * ai_risk + 0.60 * math_risk)
+    else:
+        risk_score = _clamp(math_risk)
 
     # ESG score: from ESG analyst
-    esg_score = _clamp(e_out.get("esg_score", 50))
+    esg_score = _clamp(e_out.get("esg_score", 70))
 
     # Liquidity / solvency sub-scores
     liquidity_score = _clamp(r_out.get("liquidity_risk", {}).get("score", 50))
     solvency_score = _clamp(r_out.get("solvency_risk", {}).get("score", 50))
-    governance_score = _clamp(e_out.get("governance", {}).get("score", 50))
+    governance_score = _clamp(e_out.get("governance", {}).get("score", 70))
+
+    # Grok Quantitative Verification Pass (Dual-Engine Computation Audit)
+    draft_scores = {
+        "health_score": health_score,
+        "risk_score": risk_score,
+        "fraud_score": fraud_score,
+    }
+    grok_audit = verify_computation_with_grok(
+        financial_data=financial_data,
+        draft_scores=draft_scores,
+        ratios=ratios,
+        report_id=report_id,
+    )
+    if grok_audit.get("verified"):
+        health_score = _clamp(grok_audit["health_score"])
+        risk_score = _clamp(grok_audit["risk_score"])
+        if grok_audit.get("fraud_score") is not None:
+            fraud_score = _clamp(grok_audit["fraud_score"])
 
     # Aggregate confidence: weighted by individual agent confidences
     agent_confidences = [
@@ -521,6 +555,8 @@ def run_multi_agent_analysis(
 
 def generate_local_consensus_fallback(financial_data: dict, sector: str) -> ConsensusOutput:
     """Generates complete high-fidelity consensus output locally if LLM fails or is offline."""
+    from services.ratio_engine import compute_health_score, compute_risk_score
+
     is_ = financial_data.get("income_statement", {})
     bs = financial_data.get("balance_sheet", {})
     ratios = financial_data.get("computed_ratios", {})
@@ -529,13 +565,14 @@ def generate_local_consensus_fallback(financial_data: dict, sector: str) -> Cons
     current_ratio = ratios.get("current_ratio", 1.5)
     debt_equity = ratios.get("debt_to_equity", 0.5)
 
-    health_score = 65.0
-    if roe and roe > 15: health_score += 10
-    if current_ratio and current_ratio > 1.5: health_score += 10
-    if debt_equity and debt_equity < 0.5: health_score += 10
-    health_score = min(95.0, max(45.0, health_score))
+    # Use pure math ratio engines for continuous, accurate dynamic scoring
+    health_math = compute_health_score(ratios)
+    health_score = health_math["health_score"]
 
-    fraud_score = 25.0
+    risk_math = compute_risk_score(ratios, financial_data)
+    risk_score = risk_math["risk_score"]
+
+    fraud_score = 20.0
     rev = is_.get("revenue", 1)
     rev_prior = is_.get("revenue_prior_year")
     net_profit = is_.get("net_profit", 0)
@@ -543,12 +580,8 @@ def generate_local_consensus_fallback(financial_data: dict, sector: str) -> Cons
     
     if rev and rev_prior and rev > rev_prior * 1.25 and net_profit_prior and net_profit and net_profit < net_profit_prior:
         fraud_score += 35.0
-    
-    risk_score = 30.0
-    if debt_equity and debt_equity > 1.5: risk_score += 30.0
-    if current_ratio and current_ratio < 1.0: risk_score += 20.0
 
-    esg_score = 78.0
+    esg_score = 75.0
 
     return ConsensusOutput(
         health_score=health_score,

@@ -70,6 +70,7 @@ export default function LandingPage() {
             <span className="font-bold text-lg gradient-text">FinGuard AI</span>
           </div>
           <div className="flex items-center gap-3">
+            <Link href="/dashboard" className="btn-secondary text-sm">Live Dashboard</Link>
             <Link href="/auth/login" className="btn-ghost text-sm">Sign in</Link>
             <Link href="/auth/signup" className="btn-primary text-sm">Get Started</Link>
           </div>
@@ -107,9 +108,12 @@ export default function LandingPage() {
 
           {/* CTA */}
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Link href="/auth/signup" className="btn-primary text-base flex items-center gap-2 justify-center">
-              Start Analyzing
+            <Link href="/dashboard" className="btn-primary text-base flex items-center gap-2 justify-center shadow-lg shadow-blue-500/20">
+              Open Live Dashboard
               <ArrowRight className="w-4 h-4" />
+            </Link>
+            <Link href="/upload" className="btn-secondary text-base flex items-center gap-2 justify-center">
+              Upload Report
             </Link>
             <Link href="/auth/login" className="btn-ghost text-base flex items-center gap-2 justify-center">
               Sign in

@@ -57,7 +57,7 @@ export function Navbar() {
           {user && (
             <div className="hidden sm:flex flex-col items-end">
               <span className="text-sm font-medium text-fg-text">{user.name}</span>
-              <span className="text-xs text-fg-muted capitalize">{user.role.replace("_", " ")}</span>
+              <span className="text-xs text-fg-muted capitalize">{(user.role || "analyst").replace("_", " ")}</span>
             </div>
           )}
           <Link href="/settings" className="p-2 rounded-lg hover:bg-fg-surface-2 text-fg-muted hover:text-fg-text transition-colors">
