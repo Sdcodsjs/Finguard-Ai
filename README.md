@@ -14,22 +14,25 @@ FinGuard AI is a comprehensive financial intelligence and risk audit platform. I
 
 ## 🚀 Key Features
 
-*   **📊 Interactive Scenario Simulator (New):** Play out "What-If" scenarios on company financials. Adjust sliders for Revenue, Operating Expenses, and Debt levels to see simulated Current Ratios, D/E ratios, Net Profit Margins, and ROE recalculate instantly offline.
-*   **📂 Portfolio-Wide RAG Chat (New):** Query and compare financial profiles, risks, and performance metrics across multiple company reports simultaneously in a unified comparative chat console.
-*   **📝 Investment Memo Generator (New):** Compile complete credit and investment committee briefs. Generates a publication-grade PDF using Python's `ReportLab` library, automatically appending the AI-generated Bull/Bear thesis, key drivers, risk mitigations, and fraud indicators.
-*   **⚠️ Multi-Agent Fraud Consensus:** A 5-agent jury system (Financial Analyst, Fraud Investigator, Risk Auditor, ESG Analyst, and Investment Advisor) running on Nebius Open Models that audits accounting inconsistencies, auditor shifts, and red flags.
-*   **🔎 RAG & Contextual Citations:** Ask complex questions about reports and get source-grounded answers linking directly back to page numbers.
-*   **🌱 ESG Scorecards:** Evaluates corporate governance, environmental impact, and social policies using specific sections of the annual report.
+*   **🏛️ 36-Module Institutional Suite (2-Tier Dashboard):** Organized across 7 domains — *Overview & Filings*, *Forensic & Risk*, *Valuation & Deals*, *Credit & Macro*, *Capital & ESG*, *Terminal & Markets*, and *Hedge & Quant* — with Quick Module Search and Full-Width Focus Mode.
+*   **🧠 Real Filing Calculations (Zero Mock Fallbacks):** Every module computes real financial analytics directly from extracted 10-K/10-Q/Annual Report metrics (Altman Z-Score, Beneish M-Score, WACC/DCF, DuPont ROE, Merton Distance-to-Default, Kelly Criterion, Monte Carlo VaR, Black-Litterman, Fama-French Factors, and 1-Click IC Board Pack).
+*   **💬 Slide-Over AI Copilot & Portfolio RAG Chat:** Query any report or compare multiple filings simultaneously with page-cited RAG answers and SSE streaming.
+*   **📊 Interactive Scenario Simulator & Inline SVG Charts:** Stress-test Revenue, OpEx, and Debt sliders with live Current Ratio, D/E, Net Margin, and ROE recalculations alongside interactive SVG visualizations and 1-click CSV exports.
+*   **📝 Investment Memo & IC Board Pack Generator:** Compile publication-grade PDF briefs via `ReportLab` with Bull/Bear thesis, key drivers, risk mitigations, and fraud indicators.
+*   **⚠️ Multi-Agent Fraud Consensus (Nebius + xAI Grok):** A 5-agent jury system (Financial Analyst, Fraud Investigator, Risk Auditor, ESG Analyst, Investment Advisor) cross-verified by xAI Grok quantitative auditing.
 
 ---
 
 ## 📸 Project Preview & Screenshots
 
-### Interactive Research Dashboard
+### Interactive Institutional Research Dashboard
 ![Dashboard Preview](./assets/dashboard.png)
 
-### Portfolio Analytics & Simulator Control Panel
-![Portfolio Preview](./assets/portfolio.png)
+### Company Deep-Dive & Health Score Breakdown
+![Analysis Preview](./assets/analysis.png)
+
+### Platform Landing & Dual-Engine Overview
+![Landing Preview](./assets/landing.png)
 
 
 
@@ -55,10 +58,11 @@ FinGuard AI
 │   ├── rag/
 │   │   └── rag_service.py    # ChromaDB + Nebius embeddings
 │   ├── api/
-│   │   ├── auth.py           # /api/auth/*
-│   │   ├── reports.py        # /api/reports/* (Upload & Ingestion)
-│   │   ├── analysis.py       # /api/analysis/* (Ratio logic & Simulator data)
-│   │   └── chat.py           # /api/chat/* (SSE streaming & Portfolio Chat)
+│   │   ├── auth.py              # /api/auth/*
+│   │   ├── reports.py           # /api/reports/* (Upload, PDF validation & Ingestion)
+│   │   ├── analysis.py          # /api/analysis/* (Ratio logic & Simulator data)
+│   │   ├── chat.py              # /api/chat/* (SSE streaming & Portfolio Chat)
+│   │   └── institutional*.py    # /api/institutional/* (36 Institutional & Quant modules)
 │   ├── db/
 │   │   ├── models.py         # Full SQLAlchemy schema (24-module)
 │   │   └── database.py       # Async SQLite engine
@@ -80,11 +84,13 @@ FinGuard AI
     │       ├── alerts/       # Ratio breaches and red flag rule settings
     │       └── settings/     # Admin configurations
     ├── components/
+    │   ├── institutional/    # 36 Institutional module panels, SVG charts & Copilot drawer
     │   ├── ScoreRing.tsx     # Animated SVG score gauge
     │   ├── ExplainabilityPanel.tsx # Citation viewer (Module 10)
     │   └── Navbar.tsx        # Top navigation
     └── lib/
         ├── api.ts            # Centralized API fetch client
+        ├── exportCsv.ts      # 1-click CSV export helper
         ├── utils.ts          # Score colors, formatters
         └── auth-context.tsx  # Authentication state provider
 ```
@@ -214,7 +220,8 @@ Since the backend uses SQLite, ChromaDB, and local PDF uploads, deploy to Render
 ---
 
 ## 🛡️ Security Audit Standards (Implemented)
-- **Path Traversal Mitigation:** Report PDF uploads are sanitized using `os.path.basename` to prevent arbitrary file writes outside the designated upload directory.
+- **PDF Magic-Byte & Path Traversal Mitigation:** Uploaded files are validated against `%PDF` magic bytes and 50MB size limits, with filenames sanitized via `os.path.basename` and `uuid` prefixing.
+- **Fiscal Year Input Validation:** Upload endpoints enforce strict `1900–2100` integer bounds on `fiscal_year`.
 - **Secure Logging:** No API keys or sensitive JWT secrets are written to logs; all configurations are safely injected via environment variables.
 - **SQL Injection Prevention:** Database queries utilize SQLAlchemy ORM parameterized statements.
 
