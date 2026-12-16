@@ -146,6 +146,18 @@ FinGuard AI
 | **M22**| Multi-Currency Normalization | ✅ |
 | **M23**| Collaborative Annotations | ✅ |
 
+### 🏛️ Institutional & Quantitative Suite (36 Modules across 7 Domains)
+
+| Domain | Included Modules (Computed from Extracted Filing Metrics) |
+| :--- | :--- |
+| **Overview & Filings** | Executive Macro KPI Ribbon, 1-Click Showcase Cases, Real-Time Multi-Agent Pipeline, Red-Flag Radar, Sector Risk Matrix, AI Copilot Drawer |
+| **Forensic & Risk** | Altman Z-Score, Beneish M-Score, Earnings Quality & Accruals, Benford's Law Digit Analysis, Insider & Governance Signals, Supply Chain & Customer Concentration |
+| **Valuation & Deals** | 3-Stage DCF & WACC Builder, Sensitivity Matrix, Trading Comps & Multiples, M&A Accretion/Dilution, LBO Returns & Debt Paydown, Sum-of-the-Parts (SOTP), Reverse DCF |
+| **Credit & Macro** | Merton Distance-to-Default, Debt Maturity & Covenant Headroom, Credit Rating & Spread Model, Macro Rate & FX Shock Stress Test, Liquidity Runway |
+| **Capital & ESG** | DuPont 5-Factor ROE Decomposition, ROIC vs. WACC Value Creation, Buyback & Dividend Sustainability, Working Capital Cash Conversion, Scope 1/2/3 ESG Carbon Intensity |
+| **Terminal & Markets** | Live Market Quote & Multiples Tape, Analyst Consensus & Price Target Bridge, Options Implied Volatility & Skew, Earnings Surprise & Revision Drift, Peer Relative Strength |
+| **Hedge & Quant** | Monte Carlo VaR / CVaR, Kelly Criterion Position Sizing, Black-Litterman Portfolio Optimizer, Fama-French 5-Factor Attribution, Regime & Tail-Risk Hedging |
+
 ---
 
 ## 🚀 Quick Start (Local Setup)
